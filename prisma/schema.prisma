@@ -1,0 +1,186 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Prisma Schema — Andazyar Phone System
+// Mobile Shop Management System — Production-grade relational schema
+// ─────────────────────────────────────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum TransactionType {
+  SALE
+  EXPENSE
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
+enum SaleType {
+  POS    /// Normal inventory sale from POS
+  CARD   /// Manual card sale (no inventory)
+  REPAIR /// Mobile repair service (no inventory)
+}
+
+// ─── User & Auth ─────────────────────────────────────────────────────────────
+
+/// System user — staff or admin.
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String   /// bcrypt hash — never store plain text
+  role      Role     @default(STAFF)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales Sale[] /// Sales processed by this user
+
+  @@index([email])
+  @@map("users")
+}
+
+// ─── Product (Inventory) ─────────────────────────────────────────────────────
+
+/// Sellable product. Stock is decremented on every sale.
+model Product {
+  id        String   @id @default(uuid())
+  name      String
+  sku       String   @unique
+  price     Float    /// Selling price (what the customer pays)
+  cost      Float    /// Purchase cost (used to calculate gross profit)
+  stock     Int      @default(0)
+  category  String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  saleItems SaleItem[]
+
+  @@index([sku])
+  @@index([category])
+  @@map("products")
+}
+
+// ─── Customer ────────────────────────────────────────────────────────────────
+
+/// Optional customer attached to a sale (walk-in sales have no customer).
+model Customer {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String?  @unique
+  email     String?  @unique
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales Sale[]
+
+  @@index([phone])
+  @@index([email])
+  @@map("customers")
+}
+
+// ─── Sale (POS) ──────────────────────────────────────────────────────────────
+
+/// A completed POS transaction. Ties together items, totals, and optionally a customer.
+model Sale {
+  id            String        @id @default(uuid())
+  subtotal      Float         /// Pre-tax sum of all items
+  tax           Float         @default(0)
+  total         Float         /// subtotal + tax
+  cogs          Float         /// Cost of goods sold (sum of cost × qty)
+  grossProfit   Float         /// subtotal − cogs
+  saleType      SaleType      @default(POS)
+  paymentMethod PaymentMethod @default(CASH)
+  createdAt     DateTime      @default(now())
+
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+
+  items       SaleItem[]
+  transaction Transaction? /// Finance record created automatically on sale
+
+  @@index([createdAt])
+  @@index([customerId])
+  @@index([userId])
+  @@map("sales")
+}
+
+// ─── Sale Item ───────────────────────────────────────────────────────────────
+
+/// One line in a sale. Captures price & cost at the time of sale (snapshot).
+model SaleItem {
+  id       String @id @default(uuid())
+  quantity Int
+  price    Float  /// Selling price at time of sale (snapshot)
+  cost     Float  /// Purchase cost at time of sale (snapshot)
+
+  saleId String
+  sale   Sale   @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([saleId])
+  @@index([productId])
+  @@map("sale_items")
+}
+
+// ─── Transaction (Finance ledger) ────────────────────────────────────────────
+
+/// Double-entry-style ledger row: every sale and expense creates one row here.
+model Transaction {
+  id          String          @id @default(uuid())
+  type        TransactionType
+  amount      Float
+  description String?
+  createdAt   DateTime        @default(now())
+
+  /// Optional back-reference to the Sale that generated this record
+  saleId String? @unique
+  sale   Sale?   @relation(fields: [saleId], references: [id])
+
+  /// Optional back-reference to the Expense that generated this record
+  expenseId String?  @unique
+  expense   Expense? @relation(fields: [expenseId], references: [id])
+
+  @@index([type])
+  @@index([createdAt])
+  @@map("transactions")
+}
+
+// ─── Expense ─────────────────────────────────────────────────────────────────
+
+/// An operating expense (rent, utilities, staff, etc.).
+model Expense {
+  id        String   @id @default(uuid())
+  title     String
+  amount    Float
+  category  String   @default("Other")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transaction Transaction? /// Finance record created automatically on save
+
+  @@index([createdAt])
+  @@index([category])
+  @@map("expenses")
+}

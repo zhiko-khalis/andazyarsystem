@@ -1,0 +1,152 @@
+---
+alwaysApply: true
+description: Production-grade Next.js App Router architecture for Mobile Shop Management System
+---
+
+# Mobile Shop Management — Architecture & Agent Rules
+
+## Core principles
+
+- Use TypeScript strictly: **no `any`** under any condition.
+- Keep files small, modular, and reusable.
+- Follow **feature-based architecture**.
+- Separate concerns: UI, logic, API, state.
+- Prefer composition over large components; refactor when files grow too large.
+
+## Mandatory tech stack
+
+- Next.js (App Router)
+- React Query (`@tanstack/react-query`)
+- Axios
+- Zustand (global / complex state only)
+- `next-intl` (i18n)
+- Prisma (ORM)
+- shadcn/ui (UI primitives)
+
+## Project structure (exact)
+
+```
+/app
+  /(inventory)
+  /(pos)
+  /(finance)
+  /(reports)
+  /(customers)
+  /(settings)
+  layout.tsx
+  page.tsx
+
+/features
+  /inventory
+    /components
+    /hooks
+    /services
+    /store
+    index.ts
+  /pos
+  /finance
+  /reports
+  /customers
+  /auth
+  /dashboard
+
+/components
+  /ui        (shadcn)
+  /shared    (reusable global)
+
+/hooks       (global reusable hooks)
+
+/services
+  /api       (axios instances, class-based client)
+  /client    (react-query wiring if needed at app level)
+
+/constants
+  api-endpoints.ts
+
+/store       (zustand global stores)
+
+/messages    (next-intl translations)
+
+/lib
+  utils.ts
+
+/prisma
+  schema.prisma
+
+/db          (queries & Prisma helpers; no DB in components)
+
+/app/api     (route handlers — thin; delegate to /db or services)
+```
+
+## React Query
+
+- Use for **all** server state.
+- Provide `QueryClientProvider` in `app/layout.tsx`.
+- Split layers: **axios/API** vs **query/mutation hooks** (e.g. `useProductsQuery`, `useCreateSaleMutation`).
+- Prefer feature-local query hooks under `features/<feature>/services` or `features/<feature>/hooks` per project convention, exported via `index.ts`.
+
+## Axios
+
+- **Class-based** API client (e.g. `services/api/api.client.ts` for the instance; feature modules e.g. `*.api.ts` for endpoints).
+- Centralize base URL, interceptors, and auth in the client class.
+
+## Feature folders
+
+Each feature under `/features/<name>` must include as needed:
+
+- `components/` — small reusable UI
+- `hooks/` — business logic
+- `services/` — API calls + React Query hooks
+- `store/` — Zustand only if the feature needs shared feature state
+- `index.ts` — barrel exports
+
+## State management
+
+- **Zustand**: global or cross-feature state only.
+- **useState**: local UI state.
+
+## Internationalization
+
+- Use **next-intl**; strings live in `/messages`.
+- **No hardcoded user-facing copy** in components (use translation keys).
+
+## Database
+
+- **Prisma**; schema in `/prisma/schema.prisma`.
+- **All** DB access via `/db` (or thin services that call `/db`). **Never** Prisma or raw SQL in React components or route UI.
+
+## Server API routes
+
+- Implement with Next.js **route handlers** under `/app/api`.
+- Keep handlers thin: validate input, call `/db` or domain services, return responses.
+
+## UI
+
+- Build on **shadcn/ui** under `/components/ui`.
+- Shared composites under `/components/shared`.
+- Prefer **Tailwind**; avoid inline styles except rare dynamic cases.
+
+## Code quality
+
+- Explicit interfaces/types; no `any`.
+- Consistent naming; DRY — extract shared logic.
+- Split oversized components/files immediately.
+
+## Validation (mandatory after implementing a feature)
+
+Run:
+
+```bash
+npx tsc --noEmit
+```
+
+Fix all TypeScript errors before considering the feature done.
+
+## Agent behavior
+
+- If implementation details are uncertain (e.g. `next-intl` + App Router, Prisma migrations), **search official docs or reliable examples** — do not guess complex config.
+- If product requirements are unclear, **ask clarifying questions** before building.
+
+## Product scope (reference)
+
+Enterprise-oriented modules: inventory, POS, finance & accounting, reports & analytics, customers, users & access control.

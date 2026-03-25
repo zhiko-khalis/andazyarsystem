@@ -1,0 +1,43 @@
+export interface PosProduct {
+  id: string
+  name: string
+  sku: string
+  price: number
+  cost: number
+  stock: number
+  category: string
+}
+
+export interface CartItem {
+  productId: string
+  name: string
+  price: number
+  quantity: number
+  stock: number
+}
+
+export type PaymentMethod = 'cash' | 'card'
+
+export interface SaleRecord {
+  items: CartItem[]
+  subtotal: number
+  tax: number
+  total: number
+  paymentMethod: PaymentMethod
+  amountReceived: number
+  change: number
+  timestamp: Date
+}
+
+export interface CartTotals {
+  subtotal: number
+  total: number
+  itemCount: number
+}
+
+export function computeCartTotals(items: CartItem[]): CartTotals {
+  const subtotal = Math.round(items.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100
+  const total = subtotal
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0)
+  return { subtotal, total, itemCount }
+}

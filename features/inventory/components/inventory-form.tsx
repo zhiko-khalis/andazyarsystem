@@ -1,0 +1,93 @@
+'use client'
+
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import type { ProductFormData, ProductFormErrors } from '../types/inventory.types'
+
+interface InventoryFormProps {
+  values: ProductFormData
+  errors: ProductFormErrors
+  onChange: (field: keyof ProductFormData, value: string | number) => void
+}
+
+interface FormFieldProps {
+  label: string
+  error?: string
+  children: React.ReactNode
+}
+
+function FormField({ label, error, children }: FormFieldProps) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label className="text-sm">{label}</Label>
+      {children}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  )
+}
+
+export function InventoryForm({ values, errors, onChange }: InventoryFormProps) {
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      <div className="col-span-2">
+        <FormField label="Product Name" error={errors.name}>
+          <Input
+            placeholder="e.g. iPhone 15 Pro"
+            value={values.name}
+            onChange={(e) => onChange('name', e.target.value)}
+          />
+        </FormField>
+      </div>
+
+      <FormField label="SKU" error={errors.sku}>
+        <Input
+          placeholder="e.g. APL-IP15-128"
+          value={values.sku}
+          onChange={(e) => onChange('sku', e.target.value)}
+        />
+      </FormField>
+
+      <FormField label="Category" error={errors.category}>
+        <Input
+          placeholder="e.g. Apple"
+          value={values.category}
+          onChange={(e) => onChange('category', e.target.value)}
+        />
+      </FormField>
+
+      <FormField label="Selling Price ($)" error={errors.price}>
+        <Input
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="0.00"
+          value={values.price || ''}
+          onChange={(e) => onChange('price', parseFloat(e.target.value) || 0)}
+        />
+      </FormField>
+
+      <FormField label="Cost Price ($)" error={errors.cost}>
+        <Input
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="0.00"
+          value={values.cost || ''}
+          onChange={(e) => onChange('cost', parseFloat(e.target.value) || 0)}
+        />
+      </FormField>
+
+      <div className="col-span-2">
+        <FormField label="Stock Quantity" error={errors.stock}>
+          <Input
+            type="number"
+            min="0"
+            placeholder="0"
+            value={values.stock || ''}
+            onChange={(e) => onChange('stock', parseInt(e.target.value, 10) || 0)}
+          />
+        </FormField>
+      </div>
+    </div>
+  )
+}

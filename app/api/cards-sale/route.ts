@@ -1,0 +1,46 @@
+import { cardsSaleDb } from '@/db/cards-sale.db'
+import { created, badRequest, serverError } from '@/lib/api-response'
+import type { CardSaleItem } from '@/db/cards-sale.db'
+
+interface CreateCardSaleBody {
+  items:         CardSaleItem[]
+  paymentMethod: 'CASH' | 'CARD'
+}
+
+function isValidBody(b: unknown): b is CreateCardSaleBody {
+  if (!b || typeof b !== 'object') return false
+  const body = b as Record<string, unknown>
+
+  if (!Array.isArray(body.items) || body.items.length === 0) return false
+  for (const item of body.items as unknown[]) {
+    if (
+      !item ||
+      typeof item !== 'object' ||
+      typeof (item as Record<string, unknown>).name  !== 'string' ||
+      typeof (item as Record<string, unknown>).price !== 'number' ||
+      (item as Record<string, unknown>).price as number <= 0
+    ) return false
+  }
+
+  if (body.paymentMethod !== 'CASH' && body.paymentMethod !== 'CARD') return false
+  return true
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const body: unknown = await request.json()
+    if (!isValidBody(body)) {
+      return badRequest('items (non-empty array of {name, price}) and paymentMethod (CASH|CARD) are required')
+    }
+
+    const sale = await cardsSaleDb.create({
+      items:         body.items,
+      paymentMethod: body.paymentMethod,
+    })
+
+    return created({ id: sale.id, total: sale.total })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to create card sale'
+    return serverError(msg)
+  }
+}

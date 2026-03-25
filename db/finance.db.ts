@@ -1,0 +1,85 @@
+import { prisma } from './prisma'
+import type { Transaction, Expense } from '@prisma/client'
+
+export type { Transaction, Expense }
+
+export interface CreateExpenseData {
+  title:    string
+  amount:   number
+  category: string
+}
+
+export interface FinanceSummaryResult {
+  totalRevenue:      number
+  totalCOGS:         number
+  grossProfit:       number
+  grossProfitMargin: number
+  totalExpenses:     number
+  netProfit:         number
+  netProfitMargin:   number
+  totalSales:        number
+  totalTransactions: number
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+export const financeDb = {
+  getTransactions: (): Promise<Transaction[]> =>
+    prisma.transaction.findMany({ orderBy: { createdAt: 'desc' } }),
+
+  getExpenses: (): Promise<Expense[]> =>
+    prisma.expense.findMany({ orderBy: { createdAt: 'desc' } }),
+
+  getSummary: async (): Promise<FinanceSummaryResult> => {
+    const [saleAgg, expenseAgg, saleCount, txnCount] = await Promise.all([
+      prisma.sale.aggregate({
+        _sum: { total: true, cogs: true, grossProfit: true },
+      }),
+      prisma.transaction.aggregate({
+        where: { type: 'EXPENSE' },
+        _sum: { amount: true },
+      }),
+      prisma.sale.count(),
+      prisma.transaction.count(),
+    ])
+
+    const totalRevenue  = saleAgg._sum.total       ?? 0
+    const totalCOGS     = saleAgg._sum.cogs        ?? 0
+    const grossProfit   = saleAgg._sum.grossProfit ?? 0
+    const totalExpenses = expenseAgg._sum.amount   ?? 0
+    const netProfit     = grossProfit - totalExpenses
+
+    return {
+      totalRevenue:      round2(totalRevenue),
+      totalCOGS:         round2(totalCOGS),
+      grossProfit:       round2(grossProfit),
+      grossProfitMargin: totalRevenue > 0 ? round2((grossProfit / totalRevenue) * 100) : 0,
+      totalExpenses:     round2(totalExpenses),
+      netProfit:         round2(netProfit),
+      netProfitMargin:   totalRevenue > 0 ? round2((netProfit / totalRevenue) * 100) : 0,
+      totalSales:        saleCount,
+      totalTransactions: txnCount,
+    }
+  },
+
+  /**
+   * Creates an Expense with its linked Transaction ledger entry in a single
+   * nested write. Prisma Accelerate does not support interactive transactions,
+   * so we use Prisma's nested create API instead of `$transaction(async tx =>)`.
+   */
+  createExpense: (data: CreateExpenseData): Promise<Expense> =>
+    prisma.expense.create({
+      data: {
+        title:    data.title,
+        amount:   data.amount,
+        category: data.category,
+        transaction: {
+          create: {
+            type:        'EXPENSE' as const,
+            amount:      data.amount,
+            description: data.title,
+          },
+        },
+      },
+    }),
+}
