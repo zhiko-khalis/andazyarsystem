@@ -1,6 +1,8 @@
 import { salesDb } from '@/db/sales.db'
 import { ok, created, badRequest, serverError } from '@/lib/api-response'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: Request): Promise<Response> {
   try {
     const { searchParams } = new URL(request.url)

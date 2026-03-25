@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client'
 import { customersDb } from '@/db/customers.db'
 import { ok, badRequest, notFound, serverError } from '@/lib/api-response'
 
+export const dynamic = 'force-dynamic'
+
 type Context = { params: Promise<{ id: string }> }
 
 export async function GET(_req: Request, { params }: Context): Promise<Response> {

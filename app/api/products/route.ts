@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client'
 import { productsDb } from '@/db/products.db'
 import { ok, created, badRequest, serverError } from '@/lib/api-response'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(): Promise<Response> {
   try {
     const products = await productsDb.findAll()

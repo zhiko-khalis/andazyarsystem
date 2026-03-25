@@ -1,6 +1,8 @@
 import { reportsDb } from '@/db/reports.db'
 import { ok, serverError } from '@/lib/api-response'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: Request): Promise<Response> {
   try {
     const { searchParams } = new URL(request.url)

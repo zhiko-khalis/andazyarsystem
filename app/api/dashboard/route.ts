@@ -1,6 +1,8 @@
 import { dashboardDb } from '@/db/dashboard.db'
 import { ok, serverError } from '@/lib/api-response'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(): Promise<Response> {
   try {
     const data = await dashboardDb.getToday()

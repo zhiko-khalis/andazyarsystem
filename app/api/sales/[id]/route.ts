@@ -1,6 +1,8 @@
 import { salesDb } from '@/db/sales.db'
 import { ok, notFound, serverError } from '@/lib/api-response'
 
+export const dynamic = 'force-dynamic'
+
 type Context = { params: Promise<{ id: string }> }
 
 export async function GET(_req: Request, { params }: Context): Promise<Response> {

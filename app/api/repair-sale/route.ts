@@ -2,6 +2,8 @@ import { repairSaleDb } from '@/db/repair-sale.db'
 import { created, badRequest, serverError } from '@/lib/api-response'
 import type { RepairSaleItem } from '@/db/repair-sale.db'
 
+export const dynamic = 'force-dynamic'
+
 interface CreateRepairSaleBody {
   items:         RepairSaleItem[]
   paymentMethod: 'CASH' | 'CARD'
