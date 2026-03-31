@@ -21,12 +21,14 @@ export async function GET(request: Request): Promise<Response> {
 interface SaleItemBody {
   productId: string
   quantity:  number
+  price?:    number
 }
 
 interface CreateSaleBody {
   items:         SaleItemBody[]
   paymentMethod: 'CASH' | 'CARD'
   customerId?:   string
+  total?:        number
 }
 
 function isValidSaleBody(b: unknown): b is CreateSaleBody {
@@ -39,10 +41,16 @@ function isValidSaleBody(b: unknown): b is CreateSaleBody {
     const i = item as Record<string, unknown>
     if (typeof i.productId !== 'string' || i.productId.trim().length === 0) return false
     if (typeof i.quantity  !== 'number' || i.quantity < 1 || !Number.isInteger(i.quantity)) return false
+    if ('price' in i && i.price !== undefined) {
+      if (typeof i.price !== 'number' || i.price < 0) return false
+    }
   }
 
   if (o.paymentMethod !== 'CASH' && o.paymentMethod !== 'CARD') return false
   if ('customerId' in o && o.customerId !== undefined && typeof o.customerId !== 'string') return false
+  if ('total' in o && o.total !== undefined) {
+    if (typeof o.total !== 'number' || o.total < 0) return false
+  }
 
   return true
 }
@@ -53,14 +61,19 @@ export async function POST(request: Request): Promise<Response> {
 
     if (!isValidSaleBody(body)) {
       return badRequest(
-        'Invalid request. Required: items (array of {productId, quantity}), paymentMethod (CASH|CARD)',
+        'Invalid request. Required: items (array of {productId, quantity, price?}), paymentMethod (CASH|CARD)',
       )
     }
 
     const sale = await salesDb.createSale({
-      items:         body.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      items: body.items.map((i) => ({
+        productId: i.productId,
+        quantity:  i.quantity,
+        price:     i.price,
+      })),
       paymentMethod: body.paymentMethod,
       customerId:    body.customerId,
+      total:         body.total,
     })
 
     return created(sale)

@@ -3,15 +3,19 @@ import type { CartItem, PosProduct } from '../types/pos.types'
 
 interface CartStore {
   items: CartItem[]
+  customTotal: number | null
   addItem: (product: PosProduct) => void
   increaseQty: (productId: string) => void
   decreaseQty: (productId: string) => void
   removeItem: (productId: string) => void
+  updateItemPrice: (productId: string, price: number) => void
+  setCustomTotal: (total: number | null) => void
   clearCart: () => void
 }
 
 export const useCartStore = create<CartStore>((set) => ({
   items: [],
+  customTotal: null,
 
   addItem: (product) =>
     set((state) => {
@@ -64,5 +68,14 @@ export const useCartStore = create<CartStore>((set) => ({
       items: state.items.filter((item) => item.productId !== productId),
     })),
 
-  clearCart: () => set({ items: [] }),
+  updateItemPrice: (productId, price) =>
+    set((state) => ({
+      items: state.items.map((item) =>
+        item.productId === productId ? { ...item, price } : item,
+      ),
+    })),
+
+  setCustomTotal: (total) => set({ customTotal: total }),
+
+  clearCart: () => set({ items: [], customTotal: null }),
 }))

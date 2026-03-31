@@ -8,8 +8,10 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { PageShell } from '@/components/shared/page-shell'
+import { StockBadge } from '@/components/shared/stock-badge'
 import { cn } from '@/lib/utils'
 import { formatIQD } from '@/lib/currency'
+import { getStockStatus } from '@/lib/stock'
 import { reportsQueryClient } from '@/features/reports/services/reports.client'
 import type { InventoryReportItem } from '@/features/reports/types/reports.types'
 
@@ -38,14 +40,6 @@ function SummaryTile({ label, value, sub, icon, color }: SummaryTileProps) {
   )
 }
 
-// ── Stock badge ───────────────────────────────────────────────────────────────
-
-function StockBadge({ stock }: { stock: number }) {
-  if (stock === 0) return <Badge variant="danger">Out of Stock</Badge>
-  if (stock <= 5)  return <Badge variant="warning">{stock} — Low</Badge>
-  return <Badge variant="success">{stock}</Badge>
-}
-
 // ── Skeleton ──────────────────────────────────────────────────────────────────
 
 function SkeletonTile() {
@@ -67,8 +61,9 @@ function SkeletonRow() {
 export function InventoryReportView() {
   const { data: report, isLoading } = reportsQueryClient.useInventoryReport()
 
-  const [search, setSearch]     = useState('')
-  const [category, setCategory] = useState('All')
+  const [search, setSearch]         = useState('')
+  const [category, setCategory]     = useState('All')
+  const [lowStockOnly, setLowStockOnly] = useState(false)
 
   const categories = useMemo(() => {
     if (!report) return ['All']
@@ -79,13 +74,14 @@ export function InventoryReportView() {
   const filtered = useMemo((): InventoryReportItem[] => {
     if (!report) return []
     let list = report.items
+    if (lowStockOnly) list = list.filter((i) => getStockStatus(i.stock) !== 'OK')
     if (category !== 'All') list = list.filter((i) => i.category === category)
     if (search.trim()) {
       const t = search.toLowerCase()
       list = list.filter((i) => i.name.toLowerCase().includes(t) || i.sku.toLowerCase().includes(t))
     }
     return list
-  }, [report, search, category])
+  }, [report, search, category, lowStockOnly])
 
   const totValue  = filtered.reduce((s, i) => s + i.totalValue,      0)
   const totCost   = filtered.reduce((s, i) => s + i.totalCost,       0)
@@ -152,6 +148,19 @@ export function InventoryReportView() {
           onChange={(e) => setSearch(e.target.value)}
           className="max-w-xs"
         />
+        <button
+          type="button"
+          onClick={() => setLowStockOnly((v) => !v)}
+          className={cn(
+            'flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
+            lowStockOnly
+              ? 'border-yellow-500/60 bg-yellow-500/15 text-yellow-400'
+              : 'border-white/10 text-white/40 hover:border-white/20 hover:text-white/70',
+          )}
+        >
+          <AlertTriangle className="h-3.5 w-3.5" />
+          Low Stock Only
+        </button>
         <div className="flex flex-wrap gap-2">
           {categories.map((cat) => (
             <button
@@ -201,38 +210,41 @@ export function InventoryReportView() {
               </TableRow>
             ) : (
               <>
-                {filtered.map((item) => (
-                  <TableRow
-                    key={item.id}
-                    className={cn(
-                      item.stock === 0                && 'bg-red-500/5',
-                      item.stock > 0 && item.stock <= 5 && 'bg-yellow-500/5',
-                    )}
-                  >
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">{item.sku}</TableCell>
-                    <TableCell><Badge variant="secondary">{item.category}</Badge></TableCell>
-                    <TableCell className="text-right"><StockBadge stock={item.stock} /></TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatIQD(item.price)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-muted-foreground">
-                      {formatIQD(item.cost)}
-                    </TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums text-emerald-400">
-                      {formatIQD(item.totalValue)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-muted-foreground">
-                      {formatIQD(item.totalCost)}
-                    </TableCell>
-                    <TableCell className={cn(
-                      'text-right font-semibold tabular-nums',
-                      item.potentialProfit >= 0 ? 'text-violet-400' : 'text-red-400',
-                    )}>
-                      {formatIQD(item.potentialProfit)}
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {filtered.map((item) => {
+                  const status = getStockStatus(item.stock)
+                  return (
+                    <TableRow
+                      key={item.id}
+                      className={cn(
+                        status === 'OUT' && 'bg-red-500/5',
+                        status === 'LOW' && 'bg-yellow-500/5',
+                      )}
+                    >
+                      <TableCell className="font-medium">{item.name}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">{item.sku}</TableCell>
+                      <TableCell><Badge variant="secondary">{item.category}</Badge></TableCell>
+                      <TableCell className="text-right"><StockBadge stock={item.stock} /></TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {formatIQD(item.price)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-muted-foreground">
+                        {formatIQD(item.cost)}
+                      </TableCell>
+                      <TableCell className="text-right font-semibold tabular-nums text-emerald-400">
+                        {formatIQD(item.totalValue)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-muted-foreground">
+                        {formatIQD(item.totalCost)}
+                      </TableCell>
+                      <TableCell className={cn(
+                        'text-right font-semibold tabular-nums',
+                        item.potentialProfit >= 0 ? 'text-violet-400' : 'text-red-400',
+                      )}>
+                        {formatIQD(item.potentialProfit)}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
 
                 {/* Totals footer */}
                 <TableRow className="border-t-2 bg-muted/20 font-bold">

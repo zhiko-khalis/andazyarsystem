@@ -35,13 +35,21 @@ export const posApi = {
   },
 
   completeSale: async (sale: SaleRecord): Promise<{ receiptId: string }> => {
+    const calculatedSubtotal = sale.items.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0,
+    )
+    const hasCustomTotal = sale.total !== calculatedSubtotal
+
     const res = await apiClient.post<SaleDto>(API_ENDPOINTS.sales.create, {
       items: sale.items.map((item) => ({
         productId: item.productId,
         quantity:  item.quantity,
+        price:     item.price,
       })),
       // Prisma enum requires uppercase; frontend stores lowercase 'cash'|'card'
       paymentMethod: sale.paymentMethod.toUpperCase() as 'CASH' | 'CARD',
+      ...(hasCustomTotal ? { total: sale.total } : {}),
     })
 
     return { receiptId: res.data.id }

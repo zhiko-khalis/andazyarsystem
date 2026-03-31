@@ -35,9 +35,9 @@ export interface CartTotals {
   itemCount: number
 }
 
-export function computeCartTotals(items: CartItem[]): CartTotals {
+export function computeCartTotals(items: CartItem[], customTotal?: number | null): CartTotals {
   const subtotal = Math.round(items.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100
-  const total = subtotal
+  const total = customTotal != null ? customTotal : subtotal
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0)
   return { subtotal, total, itemCount }
 }

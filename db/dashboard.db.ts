@@ -11,6 +11,7 @@ export interface DashboardSummary {
   netProfit:     number
   salesCount:    number
   expenseCount:  number
+  lowStockCount: number
 }
 
 export interface ActivityItem {
@@ -76,18 +77,21 @@ export const dashboardDb = {
     const end = new Date(now)
     end.setHours(23, 59, 59, 999)
 
-    const raw = await prisma.transaction.findMany({
-      where:  { createdAt: { gte: start, lte: end } },
-      select: {
-        id:          true,
-        type:        true,
-        amount:      true,
-        description: true,
-        createdAt:   true,
-        sale:        { select: { saleType: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    })
+    const [raw, lowStockCount] = await Promise.all([
+      prisma.transaction.findMany({
+        where:  { createdAt: { gte: start, lte: end } },
+        select: {
+          id:          true,
+          type:        true,
+          amount:      true,
+          description: true,
+          createdAt:   true,
+          sale:        { select: { saleType: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.product.count({ where: { isActive: true, stock: { lte: 1 } } }),
+    ])
 
     const rows = raw as TransactionRow[]
 
@@ -119,6 +123,7 @@ export const dashboardDb = {
       netProfit:     round2(netProfit),
       salesCount,
       expenseCount,
+      lowStockCount,
     }
 
     // ── Recent activity (latest 10) ───────────────────────────────────────────

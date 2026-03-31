@@ -1,7 +1,9 @@
 'use client'
 
+import { AlertTriangle } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getStockStatus } from '@/lib/stock'
 import type { ProductFormData, ProductFormErrors } from '../types/inventory.types'
 
 interface InventoryFormProps {
@@ -27,6 +29,8 @@ function FormField({ label, error, children }: FormFieldProps) {
 }
 
 export function InventoryForm({ values, errors, onChange }: InventoryFormProps) {
+  const stockStatus = getStockStatus(values.stock)
+
   return (
     <div className="grid grid-cols-2 gap-4">
       <div className="col-span-2">
@@ -87,6 +91,18 @@ export function InventoryForm({ values, errors, onChange }: InventoryFormProps) 
             onChange={(e) => onChange('stock', parseInt(e.target.value, 10) || 0)}
           />
         </FormField>
+        {stockStatus === 'OUT' && (
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-400">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            Product is out of stock — customers cannot purchase it
+          </p>
+        )}
+        {stockStatus === 'LOW' && (
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-yellow-400">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            Stock is critically low — consider restocking soon
+          </p>
+        )}
       </div>
     </div>
   )

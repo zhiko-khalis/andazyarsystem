@@ -69,7 +69,7 @@ export const reportsDb = {
       prisma.sale.aggregate({ where: { saleType: 'POS', createdAt: { gte: week  } }, _sum: { total: true }, _count: true }) as Promise<SaleAggregate>,
       prisma.sale.aggregate({ where: { saleType: 'POS', createdAt: { gte: month } }, _sum: { total: true }, _count: true }) as Promise<SaleAggregate>,
       prisma.product.count({ where: { isActive: true } }),
-      prisma.product.count({ where: { isActive: true, stock: { lte: 5 } } }),
+      prisma.product.count({ where: { isActive: true, stock: { lte: 1 } } }),
     ])
 
     return {
@@ -200,7 +200,7 @@ export const reportsDb = {
       totalUnits,
       totalProducts:   items.length,
       outOfStockCount: (items as ItemRow[]).filter((i: ItemRow) => i.stock === 0).length,
-      lowStockCount:   (items as ItemRow[]).filter((i: ItemRow) => i.stock > 0 && i.stock <= 5).length,
+      lowStockCount:   (items as ItemRow[]).filter((i: ItemRow) => i.stock > 0 && i.stock <= 1).length,
     }
   },
 }

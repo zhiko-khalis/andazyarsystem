@@ -9,9 +9,12 @@ export interface CreateSaleInput {
   items: Array<{
     productId: string
     quantity:  number
+    price?:    number
   }>
   paymentMethod: 'CASH' | 'CARD'
   customerId?:   string
+  /** Optional total override from cashier (e.g. negotiated price). */
+  total?:        number
 }
 
 // ── Enriched return type ──────────────────────────────────────────────────────
@@ -32,7 +35,9 @@ export const salesDb = {
   /**
    * Creates a sale:
    *  1. Fetches & validates stock for every line item (pre-check).
-   *  2. Computes totals server-side (never trust client prices).
+   *  2. Computes totals — uses client-provided price per item when given,
+   *     otherwise falls back to the product's DB price.
+   *     If a total override is supplied it is stored as-is (cashier negotiated price).
    *  3. Creates Sale + SaleItems + Finance Transaction in one nested write.
    *  4. Batch-decrements stock for each product.
    *
@@ -47,7 +52,7 @@ export const salesDb = {
       ),
     )
 
-    const enriched = input.items.map(({ productId, quantity }, idx) => {
+    const enriched = input.items.map(({ productId, quantity, price: clientPrice }, idx) => {
       const product = productData[idx]
       if (!product)           throw new Error(`Product not found: ${productId}`)
       if (!product.isActive)  throw new Error(`Product "${product.name}" is not available`)
@@ -56,14 +61,16 @@ export const salesDb = {
           `Insufficient stock for "${product.name}". Available: ${product.stock}, requested: ${quantity}`,
         )
       }
-      return { productId, quantity, product }
+      // Use client-provided price override when supplied and valid; otherwise use DB price.
+      const effectivePrice = clientPrice != null && clientPrice >= 0 ? clientPrice : product.price
+      return { productId, quantity, product, effectivePrice }
     })
 
-    // Step 2 — compute totals (server-side, never trust client)
-    const subtotal    = round2(enriched.reduce((s, e) => s + e.product.price * e.quantity, 0))
-    const total       = subtotal
+    // Step 2 — compute totals using effective prices
+    const subtotal    = round2(enriched.reduce((s, e) => s + e.effectivePrice * e.quantity, 0))
+    const total       = input.total != null ? round2(input.total) : subtotal
     const cogs        = round2(enriched.reduce((s, e) => s + e.product.cost  * e.quantity, 0))
-    const grossProfit = round2(subtotal - cogs)
+    const grossProfit = round2(total - cogs)
 
     // Step 3 — create Sale + SaleItems + Transaction in a single nested write
     const sale = await prisma.sale.create({
@@ -80,7 +87,7 @@ export const salesDb = {
           create: enriched.map((e) => ({
             productId: e.productId,
             quantity:  e.quantity,
-            price:     e.product.price,
+            price:     e.effectivePrice,
             cost:      e.product.cost,
           })),
         },

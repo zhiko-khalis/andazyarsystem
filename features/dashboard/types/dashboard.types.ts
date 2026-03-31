@@ -9,6 +9,7 @@ export interface DashboardSummary {
   netProfit:     number
   salesCount:    number
   expenseCount:  number
+  lowStockCount: number
 }
 
 export interface ActivityItem {

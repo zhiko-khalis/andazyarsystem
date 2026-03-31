@@ -29,6 +29,9 @@ export const CartItem = memo(function CartItem({ item }: CartItemProps) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-white/90">{item.name}</p>
         <p className="mt-0.5 text-xs text-white/40">{formatIQD(item.price)} each</p>
+        <p className="mt-0.5 text-[10px] tabular-nums text-white/35">
+          Stock: {item.stock}
+        </p>
         {atMax && (
           <p className="mt-0.5 text-[10px] text-yellow-400/70">Max stock reached</p>
         )}

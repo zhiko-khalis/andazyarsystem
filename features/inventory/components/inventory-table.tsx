@@ -11,23 +11,15 @@ import {
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { formatIQD } from '@/lib/currency'
+import { StockBadge } from '@/components/shared/stock-badge'
 import { InventoryRowActions } from './inventory-row-actions'
-import { getStockStatus, type Product } from '../types/inventory.types'
+import type { Product } from '../types/inventory.types'
 
 interface InventoryTableProps {
   products: Product[]
   isLoading: boolean
   onEdit: (product: Product) => void
   onDelete: (product: Product) => void
-}
-
-function StockBadge({ stock }: { stock: number }) {
-  const status = getStockStatus(stock)
-  if (status === 'out-of-stock')
-    return <Badge variant="danger">Out of Stock</Badge>
-  if (status === 'low-stock')
-    return <Badge variant="warning">{stock} — Low</Badge>
-  return <Badge variant="success">{stock} In Stock</Badge>
 }
 
 function SkeletonRow() {
@@ -53,7 +45,7 @@ export function InventoryTable({ products, isLoading, onEdit, onDelete }: Invent
             <TableHead>Category</TableHead>
             <TableHead className="text-right">Price</TableHead>
             <TableHead className="text-right">Cost</TableHead>
-            <TableHead>Stock</TableHead>
+            <TableHead>Stock Status</TableHead>
             <TableHead className="w-[60px]" />
           </TableRow>
         </TableHeader>

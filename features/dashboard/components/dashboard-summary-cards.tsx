@@ -1,6 +1,7 @@
 'use client'
 
-import { TrendingUp, TrendingDown, Scale, ShoppingBag, CreditCard, Wrench, ShoppingCart } from 'lucide-react'
+import Link from 'next/link'
+import { TrendingUp, TrendingDown, Scale, ShoppingBag, CreditCard, Wrench, ShoppingCart, AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatIQD } from '@/lib/currency'
 import type { DashboardSummary } from '../types/dashboard.types'
@@ -12,11 +13,12 @@ interface TileProps {
   icon:     React.ReactNode
   color:    string
   isLarge?: boolean
+  href?:    string
 }
 
-function Tile({ label, value, sub, icon, color, isLarge = false }: TileProps) {
-  return (
-    <div className={cn('flex items-center gap-4 rounded-xl border p-5', color)}>
+function Tile({ label, value, sub, icon, color, isLarge = false, href }: TileProps) {
+  const inner = (
+    <div className={cn('flex items-center gap-4 rounded-xl border p-5 transition-opacity', color, href && 'hover:opacity-90')}>
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-black/20">
         {icon}
       </div>
@@ -27,6 +29,8 @@ function Tile({ label, value, sub, icon, color, isLarge = false }: TileProps) {
       </div>
     </div>
   )
+  if (href) return <Link href={href}>{inner}</Link>
+  return inner
 }
 
 function SkeletonTile() {
@@ -49,6 +53,8 @@ export function DashboardSummaryCards({ summary, isLoading }: DashboardSummaryCa
 
   const s   = summary
   const net = s?.netProfit ?? 0
+
+  const lowStockCount = s?.lowStockCount ?? 0
 
   return (
     <div className="space-y-4">
@@ -78,12 +84,17 @@ export function DashboardSummaryCards({ summary, isLoading }: DashboardSummaryCa
           isLarge
         />
         <Tile
-          label="Total Sales"
-          value={String(s?.salesCount ?? 0)}
-          sub="transactions today"
-          icon={<ShoppingBag className="h-5 w-5 text-white" />}
-          color="border-slate-600 bg-slate-700/40"
+          label="Low Stock Items"
+          value={String(lowStockCount)}
+          sub={lowStockCount > 0 ? 'need restocking' : 'all products stocked'}
+          icon={<AlertTriangle className="h-5 w-5 text-white" />}
+          color={
+            lowStockCount > 0
+              ? 'border-yellow-600 bg-yellow-600/40'
+              : 'border-slate-600 bg-slate-700/40'
+          }
           isLarge
+          href="/inventory/stock"
         />
       </div>
 

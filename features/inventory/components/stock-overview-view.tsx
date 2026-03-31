@@ -9,6 +9,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { PageShell } from '@/components/shared/page-shell'
 import { EmptyState } from '@/components/shared/empty-state'
+import { StockBadge } from '@/components/shared/stock-badge'
 import { useInventoryQuery } from '../hooks/useInventoryQuery'
 import { getStockStatus } from '../types/inventory.types'
 import { cn } from '@/lib/utils'
@@ -27,9 +28,9 @@ export function StockOverviewView() {
   const { data: products = [], isLoading } = useInventoryQuery()
 
   const { outOfStock, lowStock, healthy } = useMemo(() => ({
-    outOfStock: products.filter((p) => getStockStatus(p.stock) === 'out-of-stock'),
-    lowStock:   products.filter((p) => getStockStatus(p.stock) === 'low-stock'),
-    healthy:    products.filter((p) => getStockStatus(p.stock) === 'in-stock'),
+    outOfStock: products.filter((p) => getStockStatus(p.stock) === 'OUT'),
+    lowStock:   products.filter((p) => getStockStatus(p.stock) === 'LOW'),
+    healthy:    products.filter((p) => getStockStatus(p.stock) === 'OK'),
   }), [products])
 
   const critical = [...outOfStock, ...lowStock]
@@ -90,8 +91,8 @@ export function StockOverviewView() {
                   <TableRow
                     key={p.id}
                     className={cn(
-                      status === 'out-of-stock' && 'bg-red-500/5',
-                      status === 'low-stock'    && 'bg-yellow-500/5',
+                      status === 'OUT' && 'bg-red-500/5',
+                      status === 'LOW' && 'bg-yellow-500/5',
                     )}
                   >
                     <TableCell className="font-medium">{p.name}</TableCell>
@@ -99,13 +100,7 @@ export function StockOverviewView() {
                     <TableCell><Badge variant="secondary">{p.category}</Badge></TableCell>
                     <TableCell>{formatIQD(p.price)}</TableCell>
                     <TableCell>
-                      {status === 'out-of-stock' ? (
-                        <Badge variant="danger">Out of Stock</Badge>
-                      ) : status === 'low-stock' ? (
-                        <Badge variant="warning">{p.stock} — Low Stock</Badge>
-                      ) : (
-                        <Badge variant="success">{p.stock} In Stock</Badge>
-                      )}
+                      <StockBadge stock={p.stock} />
                     </TableCell>
                   </TableRow>
                 )

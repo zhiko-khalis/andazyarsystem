@@ -5,6 +5,7 @@ import { Plus, CheckCircle2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { formatIQD } from '@/lib/currency'
+import { getStockStatus } from '@/lib/stock'
 import { useCartStore } from '../store/cart.store'
 import type { PosProduct } from '../types/pos.types'
 
@@ -74,19 +75,14 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
       {/* Price + stock row */}
       <div className="mt-auto flex items-center justify-between gap-2">
         <span className="text-base font-bold text-white">{formatIQD(product.price)}</span>
-        {isOutOfStock ? (
-          <Badge variant="danger" className="text-[10px]">
-            Out of Stock
-          </Badge>
-        ) : product.stock <= 5 ? (
-          <Badge variant="warning" className="text-[10px]">
-            {product.stock} left
-          </Badge>
-        ) : (
-          <Badge variant="success" className="text-[10px]">
-            In Stock
-          </Badge>
-        )}
+        {(() => {
+          const status = getStockStatus(product.stock)
+          if (status === 'OUT')
+            return <Badge variant="danger" className="text-[10px] tabular-nums">Out of stock</Badge>
+          if (status === 'LOW')
+            return <Badge variant="warning" className="text-[10px] tabular-nums">{product.stock} left</Badge>
+          return <Badge variant="success" className="text-[10px] tabular-nums">{product.stock} in stock</Badge>
+        })()}
       </div>
 
       {/* Add overlay icon */}
