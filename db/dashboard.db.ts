@@ -1,4 +1,5 @@
 import { prisma } from './prisma'
+import { resolveActivityTitle } from './activity-title'
 
 // ── Shared types ──────────────────────────────────────────────────────────────
 
@@ -14,12 +15,14 @@ export interface DashboardSummary {
   lowStockCount: number
 }
 
+/** Unified activity row for today’s timeline (ledger-backed). */
 export interface ActivityItem {
-  id:        string
-  type:      'POS' | 'CARD' | 'REPAIR' | 'EXPENSE'
-  title:     string
-  amount:    number
-  createdAt: Date
+  id:         string
+  type:       'SALE' | 'CARD' | 'REPAIR' | 'EXPENSE'
+  title:      string
+  titleFull?: string
+  amount:     number
+  createdAt:  Date
 }
 
 export interface HourlySlot {
@@ -45,26 +48,23 @@ interface TransactionRow {
   amount:      number
   description: string | null
   createdAt:   Date
-  sale:        { saleType: string } | null
+  sale:        {
+    saleType: string
+    items:    { quantity: number; product: { name: string } }[]
+  } | null
+  expense:     { title: string } | null
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
-function resolveType(row: TransactionRow): 'POS' | 'CARD' | 'REPAIR' | 'EXPENSE' {
+function resolveType(row: TransactionRow): ActivityItem['type'] {
   if (row.type === 'EXPENSE') return 'EXPENSE'
   const st = row.sale?.saleType ?? 'POS'
-  if (st === 'CARD')   return 'CARD'
+  if (st === 'CARD') return 'CARD'
   if (st === 'REPAIR') return 'REPAIR'
-  return 'POS'
-}
-
-function resolveTitle(row: TransactionRow): string {
-  if (!row.description) return row.type === 'EXPENSE' ? 'Expense' : 'Sale'
-  if (row.description.startsWith('Card Sale: '))   return row.description.slice(11)
-  if (row.description.startsWith('Repair Sale: ')) return row.description.slice(13)
-  return row.description
+  return 'SALE'
 }
 
 // ── Main query ────────────────────────────────────────────────────────────────
@@ -86,7 +86,18 @@ export const dashboardDb = {
           amount:      true,
           description: true,
           createdAt:   true,
-          sale:        { select: { saleType: true } },
+          sale: {
+            select: {
+              saleType: true,
+              items:    {
+                select: {
+                  quantity: true,
+                  product:  { select: { name: true } },
+                },
+              },
+            },
+          },
+          expense:     { select: { title: true } },
         },
         orderBy: { createdAt: 'desc' },
       }),
@@ -105,9 +116,9 @@ export const dashboardDb = {
 
     for (const row of rows) {
       const t = resolveType(row)
-      if      (t === 'POS')     { posRevenue    += row.amount; salesCount++  }
-      else if (t === 'CARD')    { cardRevenue   += row.amount; salesCount++  }
-      else if (t === 'REPAIR')  { repairRevenue += row.amount; salesCount++  }
+      if      (t === 'SALE')    { posRevenue    += row.amount; salesCount++ }
+      else if (t === 'CARD')   { cardRevenue   += row.amount; salesCount++ }
+      else if (t === 'REPAIR') { repairRevenue += row.amount; salesCount++ }
       else if (t === 'EXPENSE') { totalExpenses += row.amount; expenseCount++ }
     }
 
@@ -126,14 +137,23 @@ export const dashboardDb = {
       lowStockCount,
     }
 
-    // ── Recent activity (latest 10) ───────────────────────────────────────────
-    const recentActivity: ActivityItem[] = rows.slice(0, 10).map((row) => ({
-      id:        row.id,
-      type:      resolveType(row),
-      title:     resolveTitle(row),
-      amount:    row.amount,
-      createdAt: row.createdAt,
-    }))
+    // ── Today’s full activity timeline (all ledger rows for this day) ─────────
+    const recentActivity: ActivityItem[] = rows.map((row) => {
+      const resolved = resolveActivityTitle({
+        transactionType: row.type,
+        description:     row.description,
+        sale:            row.sale,
+        expense:         row.expense,
+      })
+      return {
+        id:        row.id,
+        type:      resolveType(row),
+        title:     resolved.title,
+        ...(resolved.titleFull != null ? { titleFull: resolved.titleFull } : {}),
+        amount:    row.amount,
+        createdAt: row.createdAt,
+      }
+    })
 
     // ── Hourly breakdown (24 slots, indexed 0–23) ─────────────────────────────
     const slots: Record<number, HourlySlot> = {}
@@ -145,7 +165,7 @@ export const dashboardDb = {
     for (const row of rows) {
       const h = row.createdAt.getHours()
       const t = resolveType(row)
-      if (t === 'POS')    { slots[h].pos    += row.amount; slots[h].total += row.amount }
+      if (t === 'SALE')   { slots[h].pos    += row.amount; slots[h].total += row.amount }
       if (t === 'CARD')   { slots[h].card   += row.amount; slots[h].total += row.amount }
       if (t === 'REPAIR') { slots[h].repair += row.amount; slots[h].total += row.amount }
     }

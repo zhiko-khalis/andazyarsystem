@@ -1,16 +1,40 @@
 'use client'
 
+import { useEffect, useMemo, useState } from 'react'
 import { dashboardQueryClient }    from '../services/dashboard.client'
 import { DashboardSummaryCards }   from './dashboard-summary-cards'
 import { HourlyRevenueChart, RevenueBreakdownChart } from './dashboard-charts'
 import { DashboardRecentActivity } from './dashboard-recent-activity'
+import type { Activity } from '../types/dashboard.types'
+
+const ACTIVITY_PREVIEW_LIMIT = 15
 
 export function DashboardOverview() {
   const { data, isLoading } = dashboardQueryClient.useToday()
+  const [activityListExpanded, setActivityListExpanded] = useState(false)
 
   const today = new Date().toLocaleDateString('en-US', {
     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
   })
+
+  const allActivities = useMemo((): Activity[] => {
+    const raw = data?.recentActivity ?? []
+    return [...raw].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    )
+  }, [data?.recentActivity])
+
+  const displayedActivities = useMemo(
+    () =>
+      activityListExpanded
+        ? allActivities
+        : allActivities.slice(0, ACTIVITY_PREVIEW_LIMIT),
+    [allActivities, activityListExpanded],
+  )
+
+  useEffect(() => {
+    setActivityListExpanded(false)
+  }, [data?.date])
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#0e1117]">
@@ -42,8 +66,11 @@ export function DashboardOverview() {
 
           {/* Recent activity */}
           <DashboardRecentActivity
-            activities={data?.recentActivity ?? []}
+            activities={displayedActivities}
+            totalTodayCount={allActivities.length}
             isLoading={isLoading}
+            listExpanded={activityListExpanded}
+            onExpandList={() => setActivityListExpanded(true)}
           />
         </div>
       </div>

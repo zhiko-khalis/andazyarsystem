@@ -3,6 +3,7 @@
 import { memo, useCallback } from 'react'
 import { Minus, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { formatIQD } from '@/lib/currency'
 import { useCartStore } from '../store/cart.store'
 import type { CartItem as CartItemType } from '../types/pos.types'
@@ -22,16 +23,28 @@ export const CartItem = memo(function CartItem({ item }: CartItemProps) {
 
   const atMax = item.quantity >= item.stock
   const itemTotal = item.price * item.quantity
+  const stockLow = item.stock <= 1
 
   return (
     <div className="flex items-start gap-3 rounded-lg border border-white/5 bg-[#1c2128] p-3 transition-colors hover:bg-[#22272e]">
-      {/* Info */}
-      <div className="min-w-0 flex-1">
+      {/* Info — below 900px: name → stock → unit price; desktop: name → unit price → stock */}
+      <div className="flex min-w-0 flex-1 flex-col">
         <p className="truncate text-sm font-medium text-white/90">{item.name}</p>
-        <p className="mt-0.5 text-xs text-white/40">{formatIQD(item.price)} each</p>
-        <p className="mt-0.5 text-[10px] tabular-nums text-white/35">
-          Stock: {item.stock}
-        </p>
+        <div className="mt-0.5 flex flex-col gap-0.5">
+          <p
+            className={cn(
+              'order-1 text-[9px] tabular-nums min-[900px]:order-2 min-[900px]:text-[10px]',
+              stockLow
+                ? 'max-[899px]:font-medium max-[899px]:text-red-300 min-[900px]:text-yellow-400/80'
+                : 'text-white/35',
+            )}
+          >
+            Stock: {item.stock}
+          </p>
+          <p className="order-2 text-xs text-white/40 min-[900px]:order-1">
+            {formatIQD(item.price)} each
+          </p>
+        </div>
         {atMax && (
           <p className="mt-0.5 text-[10px] text-yellow-400/70">Max stock reached</p>
         )}

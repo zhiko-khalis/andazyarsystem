@@ -1,13 +1,15 @@
 import { prisma } from './prisma'
+import { resolveActivityTitle } from './activity-title'
 
 export type HistoryItemType = 'POS' | 'CARD' | 'REPAIR' | 'EXPENSE'
 
 export interface HistoryItem {
-  id:        string
-  type:      HistoryItemType
-  title:     string
-  amount:    number
-  createdAt: Date
+  id:         string
+  type:       HistoryItemType
+  title:      string
+  titleFull?: string
+  amount:     number
+  createdAt:  Date
 }
 
 export interface HistorySummary {
@@ -24,7 +26,11 @@ interface TransactionRow {
   amount:      number
   description: string | null
   createdAt:   Date
-  sale:        { saleType: string } | null
+  sale:        {
+    saleType: string
+    items:    { quantity: number; product: { name: string } }[]
+  } | null
+  expense:     { title: string } | null
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -35,15 +41,6 @@ function resolveType(row: TransactionRow): HistoryItemType {
   if (st === 'CARD')   return 'CARD'
   if (st === 'REPAIR') return 'REPAIR'
   return 'POS'
-}
-
-function resolveTitle(row: TransactionRow): string {
-  if (!row.description) return row.type === 'EXPENSE' ? 'Expense' : 'Sale'
-
-  // Strip well-known prefixes so the title stays concise
-  if (row.description.startsWith('Card Sale: '))   return row.description.slice(11)
-  if (row.description.startsWith('Repair Sale: ')) return row.description.slice(13)
-  return row.description
 }
 
 export const historyDb = {
@@ -63,18 +60,38 @@ export const historyDb = {
         amount:      true,
         description: true,
         createdAt:   true,
-        sale:        { select: { saleType: true } },
+        sale: {
+          select: {
+            saleType: true,
+            items:    {
+              select: {
+                quantity: true,
+                product:  { select: { name: true } },
+              },
+            },
+          },
+        },
+        expense: { select: { title: true } },
       },
       orderBy: { createdAt: 'desc' },
     })
 
-    return (raw as TransactionRow[]).map((row) => ({
-      id:        row.id,
-      type:      resolveType(row),
-      title:     resolveTitle(row),
-      amount:    row.amount,
-      createdAt: row.createdAt,
-    }))
+    return (raw as TransactionRow[]).map((row) => {
+      const resolved = resolveActivityTitle({
+        transactionType: row.type,
+        description:     row.description,
+        sale:            row.sale,
+        expense:         row.expense,
+      })
+      return {
+        id:        row.id,
+        type:      resolveType(row),
+        title:     resolved.title,
+        ...(resolved.titleFull != null ? { titleFull: resolved.titleFull } : {}),
+        amount:    row.amount,
+        createdAt: row.createdAt,
+      }
+    })
   },
 
   getSummary: async (): Promise<HistorySummary> => {

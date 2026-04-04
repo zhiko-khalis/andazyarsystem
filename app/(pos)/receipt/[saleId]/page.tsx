@@ -2,11 +2,14 @@ import { ReceiptView } from '@/features/receipt'
 
 interface ReceiptPageProps {
   params: Promise<{ saleId: string }>
+  searchParams: Promise<{ print?: string }>
 }
 
-export default async function ReceiptPage({ params }: ReceiptPageProps) {
+export default async function ReceiptPage({ params, searchParams }: ReceiptPageProps) {
   const { saleId } = await params
-  return <ReceiptView saleId={saleId} />
+  const sp = await searchParams
+  const autoPrint = sp.print === '1'
+  return <ReceiptView saleId={saleId} autoPrint={autoPrint} />
 }
 
 export function generateMetadata() {

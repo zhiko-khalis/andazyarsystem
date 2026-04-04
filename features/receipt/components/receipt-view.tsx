@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import { useReceiptQuery } from '../hooks/useReceiptQuery'
 import { ReceiptHeader } from './receipt-header'
@@ -9,10 +10,22 @@ import { ReceiptActions } from './receipt-actions'
 
 interface ReceiptViewProps {
   saleId: string
+  /** When true (e.g. opened from POS with `?print=1`), triggers the system print dialog once the receipt has loaded. */
+  autoPrint?: boolean
 }
 
-export function ReceiptView({ saleId }: ReceiptViewProps) {
+export function ReceiptView({ saleId, autoPrint = false }: ReceiptViewProps) {
   const { data: receipt, isLoading, isError, error } = useReceiptQuery(saleId)
+  const hasPrintedRef = useRef(false)
+
+  useEffect(() => {
+    if (!autoPrint || !receipt || hasPrintedRef.current) return
+    hasPrintedRef.current = true
+    const id = window.requestAnimationFrame(() => {
+      window.print()
+    })
+    return () => window.cancelAnimationFrame(id)
+  }, [autoPrint, receipt])
 
   // ── Loading ──────────────────────────────────────────────────────────────
   if (isLoading) {

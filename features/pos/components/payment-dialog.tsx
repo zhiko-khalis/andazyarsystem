@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
-import { CreditCard, Banknote, CheckCircle2, Loader2, Receipt, Edit2 } from 'lucide-react'
+import { CreditCard, Banknote, CheckCircle2, Loader2, Printer, Receipt, Edit2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -28,8 +27,17 @@ interface PaymentDialogProps {
 
 type DialogPhase = 'payment' | 'processing' | 'success'
 
+interface SuccessSnapshot {
+  itemCount: number
+  total: number
+  paymentMethod: PaymentMethod
+}
+
+function openReceiptPrintWindow(saleId: string): void {
+  window.open(`/receipt/${saleId}?print=1`, '_blank', 'noopener,noreferrer')
+}
+
 export function PaymentDialog({ open, onClose }: PaymentDialogProps) {
-  const router = useRouter()
   const items = useCartStore((state) => state.items)
   const customTotal = useCartStore((state) => state.customTotal)
   const clearCart = useCartStore((state) => state.clearCart)
@@ -39,9 +47,9 @@ export function PaymentDialog({ open, onClose }: PaymentDialogProps) {
   const addToast = useToastStore((state) => state.addToast)
 
   const [method, setMethod] = useState<PaymentMethod>('cash')
-  const [amountReceived, setAmountReceived] = useState('')
   const [phase, setPhase] = useState<DialogPhase>('payment')
   const [receiptId, setReceiptId] = useState('')
+  const [successSnapshot, setSuccessSnapshot] = useState<SuccessSnapshot | null>(null)
 
   // Local input state for price editing (raw strings to allow smooth typing)
   const [itemPriceInputs, setItemPriceInputs] = useState<Record<string, string>>({})
@@ -49,19 +57,15 @@ export function PaymentDialog({ open, onClose }: PaymentDialogProps) {
 
   const { subtotal, total, itemCount } = computeCartTotals(items, customTotal)
 
-  const parsedAmount = parseFloat(amountReceived) || 0
-  const change = Math.max(0, Math.round((parsedAmount - total) * 100) / 100)
-  const cashInsufficient = method === 'cash' && parsedAmount < total && amountReceived !== ''
-  const canComplete =
-    method === 'card' || (method === 'cash' && parsedAmount >= total)
+  const canComplete = itemCount >= 1
 
   // Initialise local inputs when dialog opens
   useEffect(() => {
     if (open) {
       setMethod('cash')
-      setAmountReceived('')
       setPhase('payment')
       setReceiptId('')
+      setSuccessSnapshot(null)
 
       const priceMap: Record<string, string> = {}
       for (const item of items) {
@@ -114,19 +118,22 @@ export function PaymentDialog({ open, onClose }: PaymentDialogProps) {
       tax: 0,
       total,
       paymentMethod: method,
-      amountReceived: method === 'cash' ? parsedAmount : total,
-      change: method === 'cash' ? change : 0,
       timestamp: new Date(),
     }
     completeSaleMutation.mutate(sale, {
       onSuccess: (res) => {
+        setSuccessSnapshot({
+          itemCount,
+          total,
+          paymentMethod: method,
+        })
         setReceiptId(res.receiptId)
         setPhase('success')
         clearCart()
         addToast({
           variant: 'success',
-          title: 'Sale Complete!',
-          description: `Receipt ${res.receiptId.slice(0, 8).toUpperCase()} · ${formatIQD(total)} charged`,
+          title: 'Sale completed successfully',
+          description: `Invoice #${res.receiptId.slice(0, 8).toUpperCase()} · ${formatIQD(total)}`,
         })
 
         // Warn if any item stock became low or out after this sale
@@ -148,10 +155,6 @@ export function PaymentDialog({ open, onClose }: PaymentDialogProps) {
           })
         }
 
-        setTimeout(() => {
-          onClose()
-          router.push(`/receipt/${res.receiptId}`)
-        }, 1800)
       },
       onError: () => setPhase('payment'),
     })
@@ -160,35 +163,53 @@ export function PaymentDialog({ open, onClose }: PaymentDialogProps) {
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && phase !== 'processing' && onClose()}>
       <DialogContent className="border-white/10 bg-[#161b22] sm:max-w-lg">
-        {phase === 'success' ? (
-          /* ── Success state ── */
-          <div className="flex flex-col items-center gap-4 py-6 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10">
-              <CheckCircle2 className="h-9 w-9 text-emerald-400" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-white">Sale Complete!</h2>
-              <p className="mt-1 font-mono text-sm text-white/50">
-                #{receiptId.slice(0, 8).toUpperCase()}
-              </p>
+        {phase === 'success' && successSnapshot ? (
+          <div className="flex flex-col gap-4 py-2 text-center">
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10">
+                <CheckCircle2 className="h-8 w-8 text-emerald-400" />
+              </div>
+              <DialogHeader className="space-y-1 sm:text-center">
+                <DialogTitle className="text-lg font-bold text-white">
+                  Sale completed successfully
+                </DialogTitle>
+                <DialogDescription className="font-mono text-sm text-white/50">
+                  Invoice #{receiptId.slice(0, 8).toUpperCase()}
+                </DialogDescription>
+              </DialogHeader>
             </div>
             <div className="w-full rounded-xl border border-white/5 bg-[#1c2128] p-4 text-sm">
               <div className="flex justify-between text-white/60">
                 <span>Items</span>
-                <span>{itemCount}</span>
+                <span>{successSnapshot.itemCount}</span>
               </div>
               <div className="mt-1 flex justify-between font-bold text-white">
-                <span>Total Charged</span>
-                <span className="text-emerald-400">{formatIQD(total)}</span>
+                <span>Total</span>
+                <span className="text-emerald-400">{formatIQD(successSnapshot.total)}</span>
               </div>
-              {method === 'cash' && (
-                <div className="mt-1 flex justify-between text-white/60">
-                  <span>Change Given</span>
-                  <span>{formatIQD(change)}</span>
-                </div>
-              )}
+              <div className="mt-1 flex justify-between text-white/60">
+                <span>Payment</span>
+                <span className="capitalize">{successSnapshot.paymentMethod}</span>
+              </div>
             </div>
-            <p className="text-xs text-white/30">Opening receipt…</p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => openReceiptPrintWindow(receiptId)}
+                className="flex-1 border-white/10 text-white/80 hover:bg-white/5 hover:text-white"
+              >
+                <Printer className="mr-2 h-4 w-4" />
+                Print receipt
+              </Button>
+              <Button
+                type="button"
+                onClick={onClose}
+                className="flex-1 bg-emerald-600 text-white hover:bg-emerald-500"
+              >
+                Continue selling
+              </Button>
+            </div>
           </div>
         ) : (
           /* ── Payment form ── */
@@ -297,36 +318,6 @@ export function PaymentDialog({ open, onClose }: PaymentDialogProps) {
                 ))}
               </div>
             </div>
-
-            {/* ── Cash input ── */}
-            {method === 'cash' && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label className="text-white/60">Amount Received (IQD)</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    step="1"
-                    placeholder={String(total)}
-                    value={amountReceived}
-                    onChange={(e) => setAmountReceived(e.target.value)}
-                    className="border-white/10 bg-[#1c2128] text-white placeholder:text-white/20 focus-visible:ring-emerald-500/50"
-                    autoFocus
-                  />
-                  {cashInsufficient && (
-                    <p className="text-xs text-red-400">
-                      Insufficient — need {formatIQD(total - parsedAmount)} more
-                    </p>
-                  )}
-                </div>
-                {parsedAmount >= total && amountReceived !== '' && (
-                  <div className="flex items-center justify-between rounded-lg bg-emerald-500/10 px-4 py-2.5">
-                    <span className="text-sm text-emerald-300/70">Change</span>
-                    <span className="text-lg font-bold text-emerald-400">{formatIQD(change)}</span>
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* ── Actions ── */}
             <div className="flex gap-2 pt-1">

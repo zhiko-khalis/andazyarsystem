@@ -37,6 +37,25 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
     [handleAdd],
   )
 
+  const status = getStockStatus(product.stock)
+  const stockBadge =
+    status === 'OUT' ? (
+      <Badge variant="danger" className="tabular-nums text-[9px] min-[900px]:text-[10px]">
+        Out of stock
+      </Badge>
+    ) : status === 'LOW' ? (
+      <Badge
+        variant="warning"
+        className="max-[899px]:border-red-500/40 max-[899px]:bg-red-500/15 max-[899px]:text-red-300 tabular-nums text-[9px] min-[900px]:text-[10px]"
+      >
+        {product.stock} left
+      </Badge>
+    ) : (
+      <Badge variant="success" className="tabular-nums text-[9px] min-[900px]:text-[10px]">
+        {product.stock} in stock
+      </Badge>
+    )
+
   return (
     <div
       role="button"
@@ -72,17 +91,12 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
         {product.name}
       </p>
 
-      {/* Price + stock row */}
-      <div className="mt-auto flex items-center justify-between gap-2">
-        <span className="text-base font-bold text-white">{formatIQD(product.price)}</span>
-        {(() => {
-          const status = getStockStatus(product.stock)
-          if (status === 'OUT')
-            return <Badge variant="danger" className="text-[10px] tabular-nums">Out of stock</Badge>
-          if (status === 'LOW')
-            return <Badge variant="warning" className="text-[10px] tabular-nums">{product.stock} left</Badge>
-          return <Badge variant="success" className="text-[10px] tabular-nums">{product.stock} in stock</Badge>
-        })()}
+      {/* Stock + price: stacked (stock first) below 900px; same row as desktop (price | stock) */}
+      <div className="mt-auto flex flex-col gap-1.5 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between min-[900px]:gap-2">
+        <div className="order-1 min-[900px]:order-2 min-[900px]:shrink-0">{stockBadge}</div>
+        <span className="order-2 text-base font-bold text-white min-[900px]:order-1 min-[900px]:min-w-0">
+          {formatIQD(product.price)}
+        </span>
       </div>
 
       {/* Add overlay icon */}

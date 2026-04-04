@@ -1,86 +1,158 @@
 'use client'
 
-import { Activity } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import {
+  Activity,
+  ChevronDown,
+  CreditCard,
+  ShoppingCart,
+  Wrench,
+  CircleArrowDown,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { formatIQD } from '@/lib/currency'
-import type { ActivityItem, ActivityType } from '../types/dashboard.types'
+import type { Activity as ActivityRow, ActivityType } from '../types/dashboard.types'
 
-// ── Type badge ────────────────────────────────────────────────────────────────
-
-const TYPE_CONFIG: Record<ActivityType, { label: string; dot: string; amount: string }> = {
-  POS:     { label: 'POS',     dot: 'bg-blue-500',   amount: 'text-emerald-400' },
-  CARD:    { label: 'Card',    dot: 'bg-yellow-500', amount: 'text-emerald-400' },
-  REPAIR:  { label: 'Repair',  dot: 'bg-violet-500', amount: 'text-emerald-400' },
-  EXPENSE: { label: 'Expense', dot: 'bg-red-500',    amount: 'text-red-400'    },
+const TYPE_CONFIG: Record<
+  ActivityType,
+  { label: string; icon: LucideIcon; iconWrap: string; amount: string }
+> = {
+  SALE: {
+    label:    'Product sale',
+    icon:     ShoppingCart,
+    iconWrap: 'bg-blue-500/15 text-blue-400',
+    amount:   'text-emerald-400',
+  },
+  CARD: {
+    label:    'Card sale',
+    icon:     CreditCard,
+    iconWrap: 'bg-amber-500/15 text-amber-400',
+    amount:   'text-emerald-400',
+  },
+  REPAIR: {
+    label:    'Repair',
+    icon:     Wrench,
+    iconWrap: 'bg-violet-500/15 text-violet-400',
+    amount:   'text-emerald-400',
+  },
+  EXPENSE: {
+    label:    'Expense',
+    icon:     CircleArrowDown,
+    iconWrap: 'bg-red-500/15 text-red-400',
+    amount:   'text-red-400',
+  },
 }
-
-// ── Skeleton ──────────────────────────────────────────────────────────────────
 
 function SkeletonRow() {
   return (
     <div className="flex items-center gap-3 py-3">
-      <div className="h-2.5 w-2.5 animate-pulse rounded-full bg-white/10" />
+      <div className="h-9 w-9 shrink-0 animate-pulse rounded-lg bg-white/10" />
       <div className="flex-1 space-y-1">
         <div className="h-3.5 w-36 animate-pulse rounded bg-white/10" />
-        <div className="h-3 w-20 animate-pulse rounded bg-white/5" />
+        <div className="h-3 w-28 animate-pulse rounded bg-white/5" />
       </div>
       <div className="h-4 w-16 animate-pulse rounded bg-white/10" />
     </div>
   )
 }
 
-// ── Main component ────────────────────────────────────────────────────────────
-
-interface DashboardRecentActivityProps {
-  activities: ActivityItem[]
-  isLoading:  boolean
+function formatActivityTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString('en-US', {
+    hour:   'numeric',
+    minute: '2-digit',
+    hour12: true,
+  })
 }
 
-export function DashboardRecentActivity({ activities, isLoading }: DashboardRecentActivityProps) {
+export interface DashboardRecentActivityProps {
+  activities:      ActivityRow[]
+  totalTodayCount: number
+  isLoading:       boolean
+  listExpanded:    boolean
+  onExpandList:    () => void
+}
+
+export function DashboardRecentActivity({
+  activities,
+  totalTodayCount,
+  isLoading,
+  listExpanded,
+  onExpandList,
+}: DashboardRecentActivityProps) {
+  const hiddenCount = Math.max(0, totalTodayCount - activities.length)
+  const showViewAll   = !listExpanded && hiddenCount > 0
+
   return (
     <div className="rounded-xl border border-white/5 bg-[#1c2128] p-5">
       <h3 className="mb-4 text-sm font-semibold text-white/70">Recent Activity</h3>
 
       {isLoading ? (
         <div className="divide-y divide-white/5">
-          {Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} />)}
+          {Array.from({ length: 8 }).map((_, i) => (
+            <SkeletonRow key={i} />
+          ))}
         </div>
-      ) : activities.length === 0 ? (
+      ) : totalTodayCount === 0 ? (
         <div className="flex h-36 flex-col items-center justify-center gap-2 text-muted-foreground">
           <Activity className="h-8 w-8 opacity-20" />
-          <p className="text-sm">No activity recorded today</p>
+          <p className="text-sm">No activity today</p>
         </div>
       ) : (
-        <ul className="divide-y divide-white/5">
-          {activities.map((item) => {
-            const cfg     = TYPE_CONFIG[item.type]
-            const d       = new Date(item.createdAt)
-            const timeStr = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-            const isExp   = item.type === 'EXPENSE'
+        <>
+          <ul className="divide-y divide-white/5">
+            {activities.map((item) => {
+              const cfg     = TYPE_CONFIG[item.type]
+              const Icon    = cfg.icon
+              const timeStr = formatActivityTime(item.createdAt)
+              const isExp   = item.type === 'EXPENSE'
 
-            return (
-              <li key={item.id} className="flex items-center gap-3 py-3">
-                {/* Colour dot */}
-                <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', cfg.dot)} />
-
-                {/* Title + badge */}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-white/90">{item.title}</p>
-                  <div className="mt-0.5 flex items-center gap-1.5">
-                    <span className="text-xs text-white/30">{cfg.label}</span>
-                    <span className="text-xs text-white/15">·</span>
-                    <span className="text-xs text-white/30">{timeStr}</span>
+              return (
+                <li key={item.id} className="flex items-center gap-3 py-3">
+                  <div
+                    className={cn(
+                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                      cfg.iconWrap,
+                    )}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden />
                   </div>
-                </div>
 
-                {/* Amount */}
-                <span className={cn('tabular-nums text-sm font-semibold', cfg.amount)}>
-                  {isExp ? '−' : '+'}{formatIQD(item.amount)}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className="truncate text-sm font-medium text-white/90"
+                      title={item.titleFull ?? item.title}
+                    >
+                      {item.title}
+                    </p>
+                    <div className="mt-0.5 flex items-center gap-1.5">
+                      <span className="text-xs text-white/30">{cfg.label}</span>
+                      <span className="text-xs text-white/15">·</span>
+                      <span className="text-xs text-white/30">{timeStr}</span>
+                    </div>
+                  </div>
+
+                  <span className={cn('shrink-0 tabular-nums text-sm font-semibold', cfg.amount)}>
+                    {isExp ? '−' : '+'}
+                    {formatIQD(item.amount)}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+
+          {showViewAll && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="mt-3 w-full text-white/50 hover:bg-white/5 hover:text-white/80"
+              onClick={onExpandList}
+            >
+              <ChevronDown className="mr-1 h-4 w-4" />
+              View all ({hiddenCount} more)
+            </Button>
+          )}
+        </>
       )}
     </div>
   )

@@ -1,11 +1,12 @@
 export type HistoryItemType = 'POS' | 'CARD' | 'REPAIR' | 'EXPENSE'
 
 export interface HistoryItem {
-  id:        string
-  type:      HistoryItemType
-  title:     string
-  amount:    number
-  createdAt: string   // ISO string over the wire
+  id:         string
+  type:       HistoryItemType
+  title:      string
+  titleFull?: string
+  amount:     number
+  createdAt:  string   // ISO string over the wire
 }
 
 export interface HistorySummary {

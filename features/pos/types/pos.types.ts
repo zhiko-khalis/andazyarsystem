@@ -24,8 +24,6 @@ export interface SaleRecord {
   tax: number
   total: number
   paymentMethod: PaymentMethod
-  amountReceived: number
-  change: number
   timestamp: Date
 }
 

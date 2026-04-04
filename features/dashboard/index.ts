@@ -9,9 +9,10 @@ export type { DashboardItem } from './data/dashboard-items'
 export { DashboardOverview }     from './components/dashboard-overview'
 export { dashboardQueryClient }  from './services/dashboard.client'
 export type {
-  DashboardData,
-  DashboardSummary,
+  Activity,
   ActivityItem,
   ActivityType,
+  DashboardData,
+  DashboardSummary,
   HourlySlot,
 } from './types/dashboard.types'

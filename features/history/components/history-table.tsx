@@ -84,7 +84,12 @@ export function HistoryTable({ items, isLoading }: HistoryTableProps) {
                     <TypeBadge type={item.type} />
                   </TableCell>
                   <TableCell>
-                    <p className="max-w-sm truncate text-sm font-medium">{item.title}</p>
+                    <p
+                      className="max-w-md truncate text-sm font-medium"
+                      title={item.titleFull ?? item.title}
+                    >
+                      {item.title}
+                    </p>
                   </TableCell>
                   <TableCell className={cn(
                     'text-right font-semibold tabular-nums',
