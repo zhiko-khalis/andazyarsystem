@@ -1,6 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
 import { dashboardQueryClient }    from '../services/dashboard.client'
 import { DashboardSummaryCards }   from './dashboard-summary-cards'
 import { HourlyRevenueChart, RevenueBreakdownChart } from './dashboard-charts'
@@ -40,8 +43,17 @@ export function DashboardOverview() {
     <div className="flex h-screen flex-col overflow-hidden bg-[#0e1117]">
       {/* Header */}
       <div className="shrink-0 border-b border-white/5 bg-[#0e1117] px-6 py-5">
-        <h1 className="text-2xl font-black text-white">Today&apos;s Overview</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">{today}</p>
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" asChild className="text-white/40 hover:text-white">
+            <Link href="/" aria-label="Back to main page">
+              <ArrowLeft className="h-5 w-5" />
+            </Link>
+          </Button>
+          <div>
+            <h1 className="text-2xl font-black text-white">Today&apos;s Overview</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">{today}</p>
+          </div>
+        </div>
       </div>
 
       {/* Scrollable content */}

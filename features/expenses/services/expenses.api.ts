@@ -16,4 +16,8 @@ export const expensesApi = {
     })
     return res.data
   },
+
+  remove: async (id: string): Promise<void> => {
+    await apiClient.delete(API_ENDPOINTS.expenses.delete(id))
+  },
 }

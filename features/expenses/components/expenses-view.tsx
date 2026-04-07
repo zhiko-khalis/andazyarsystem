@@ -1,14 +1,17 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { ArrowLeft, Plus, Search } from 'lucide-react'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input }  from '@/components/ui/input'
 import { ExpenseSummary } from './expense-summary'
 import { ExpenseTable }   from './expense-table'
 import { ExpenseForm }    from './expense-form'
+import { ExpenseDeleteDialog } from './expense-delete-dialog'
 import { expensesQueryClient } from '../services/expenses.client'
 import { useDebounce } from '@/hooks/use-debounce'
+import type { Expense } from '../types/expenses.types'
 
 // Expenses above this threshold get a "large" highlight (500,000 IQD)
 const LARGE_THRESHOLD = 500000
@@ -16,10 +19,12 @@ const LARGE_THRESHOLD = 500000
 export function ExpensesView() {
   const [formOpen, setFormOpen] = useState(false)
   const [search,   setSearch]   = useState('')
+  const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null)
 
   const debouncedSearch = useDebounce(search, 250)
 
   const { data: expenses = [], isLoading } = expensesQueryClient.useExpenses()
+  const deleteExpense = expensesQueryClient.useDeleteExpense()
 
   const filtered = useMemo(() => {
     if (!debouncedSearch) return expenses
@@ -31,18 +36,45 @@ export function ExpensesView() {
     )
   }, [expenses, debouncedSearch])
 
+  const deletingExpenseId = deleteExpense.isPending ? expenseToDelete?.id ?? null : null
+
+  const handleRequestDelete = (expense: Expense) => {
+    setExpenseToDelete(expense)
+  }
+
+  const handleCloseDeleteDialog = () => {
+    if (deleteExpense.isPending) return
+    setExpenseToDelete(null)
+  }
+
+  const handleConfirmDelete = () => {
+    if (!expenseToDelete) return
+    deleteExpense.mutate(expenseToDelete.id, {
+      onSuccess: () => {
+        setExpenseToDelete(null)
+      },
+    })
+  }
+
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#0e1117]">
       {/* Header */}
       <div className="shrink-0 border-b border-white/5 bg-[#0e1117] px-6 py-5">
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-black text-white">Expenses</h1>
-            <p className="mt-0.5 text-sm text-white/40">
-              {isLoading
-                ? 'Loading…'
-                : `${expenses.length} expense${expenses.length !== 1 ? 's' : ''} recorded`}
-            </p>
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" asChild className="text-white/40 hover:text-white">
+              <Link href="/" aria-label="Back to main page">
+                <ArrowLeft className="h-5 w-5" />
+              </Link>
+            </Button>
+            <div>
+              <h1 className="text-2xl font-black text-white">Expenses</h1>
+              <p className="mt-0.5 text-sm text-white/40">
+                {isLoading
+                  ? 'Loading…'
+                  : `${expenses.length} expense${expenses.length !== 1 ? 's' : ''} recorded`}
+              </p>
+            </div>
           </div>
           <Button onClick={() => setFormOpen(true)} className="bg-red-600 text-white hover:bg-red-500">
             <Plus className="mr-2 h-4 w-4" />
@@ -80,11 +112,20 @@ export function ExpensesView() {
             expenses={filtered}
             isLoading={isLoading}
             largeAmount={LARGE_THRESHOLD}
+            onDelete={handleRequestDelete}
+            deletingExpenseId={deletingExpenseId}
           />
         </div>
       </div>
 
       <ExpenseForm open={formOpen} onClose={() => setFormOpen(false)} />
+      <ExpenseDeleteDialog
+        open={expenseToDelete !== null}
+        expense={expenseToDelete}
+        isDeleting={deleteExpense.isPending}
+        onClose={handleCloseDeleteDialog}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }

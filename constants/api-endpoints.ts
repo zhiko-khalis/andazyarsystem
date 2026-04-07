@@ -23,6 +23,7 @@ export const API_ENDPOINTS = {
   expenses: {
     list:   '/api/expenses',
     create: '/api/expenses',
+    delete: (id: string) => `/api/expenses/${id}`,
   },
   finance: {
     summary: '/api/finance/summary',

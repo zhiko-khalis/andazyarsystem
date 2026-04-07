@@ -1,7 +1,9 @@
 'use client'
 
 import { PackageOpen } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
@@ -23,9 +25,17 @@ interface ExpenseTableProps {
   expenses:    Expense[]
   isLoading:   boolean
   largeAmount: number   // threshold to highlight high expenses
+  onDelete: (expense: Expense) => void
+  deletingExpenseId?: string | null
 }
 
-export function ExpenseTable({ expenses, isLoading, largeAmount }: ExpenseTableProps) {
+export function ExpenseTable({
+  expenses,
+  isLoading,
+  largeAmount,
+  onDelete,
+  deletingExpenseId,
+}: ExpenseTableProps) {
   return (
     <div className="rounded-xl border border-white/5 bg-[#1c2128]">
       <Table>
@@ -35,6 +45,7 @@ export function ExpenseTable({ expenses, isLoading, largeAmount }: ExpenseTableP
             <TableHead className="text-white/40">Category</TableHead>
             <TableHead className="text-right text-white/40">Amount</TableHead>
             <TableHead className="text-right text-white/40">Date</TableHead>
+              <TableHead className="text-right text-white/40">Action</TableHead>
           </TableRow>
         </TableHeader>
 
@@ -43,7 +54,7 @@ export function ExpenseTable({ expenses, isLoading, largeAmount }: ExpenseTableP
             Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)
           ) : expenses.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={4} className="py-20 text-center">
+              <TableCell colSpan={5} className="py-20 text-center">
                 <div className="flex flex-col items-center gap-2 text-white/30">
                   <PackageOpen className="h-10 w-10 opacity-30" />
                   <p className="font-medium">No expenses recorded</p>
@@ -85,6 +96,18 @@ export function ExpenseTable({ expenses, isLoading, largeAmount }: ExpenseTableP
                     )}
                   </TableCell>
                   <TableCell className="text-right text-xs text-white/40">{dateStr}</TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-red-300 hover:bg-red-500/10 hover:text-red-200"
+                      onClick={() => onDelete(exp)}
+                      disabled={deletingExpenseId === exp.id}
+                    >
+                      <Trash2 className="mr-1.5 h-4 w-4" />
+                      Delete
+                    </Button>
+                  </TableCell>
                 </TableRow>
               )
             })

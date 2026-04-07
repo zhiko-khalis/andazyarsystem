@@ -27,6 +27,9 @@ export const financeDb = {
   getTransactions: (): Promise<Transaction[]> =>
     prisma.transaction.findMany({ orderBy: { createdAt: 'desc' } }),
 
+  findExpenseById: (id: string): Promise<Expense | null> =>
+    prisma.expense.findUnique({ where: { id } }),
+
   getExpenses: (): Promise<Expense[]> =>
     prisma.expense.findMany({ orderBy: { createdAt: 'desc' } }),
 
@@ -82,4 +85,23 @@ export const financeDb = {
         },
       },
     }),
+
+  deleteExpense: async (id: string): Promise<Expense> => {
+    const existing = await prisma.expense.findUnique({ where: { id } })
+    if (!existing) {
+      throw new Error('Expense not found')
+    }
+
+    const [, deletedExpense] = await prisma.$transaction([
+      prisma.transaction.deleteMany({
+        where: {
+          type: 'EXPENSE',
+          expenseId: id,
+        },
+      }),
+      prisma.expense.delete({ where: { id } }),
+    ])
+
+    return deletedExpense
+  },
 }
