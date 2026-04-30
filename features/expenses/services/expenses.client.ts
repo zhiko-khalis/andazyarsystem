@@ -28,10 +28,10 @@ export const expensesQueryClient = {
       onSuccess: (expense) => {
         // Invalidate all caches that show expense data
         qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.expenses })
-        qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.summary })
-        qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.transactions })
+        qc.invalidateQueries({ queryKey: ['finance', 'summary'] })
+        qc.invalidateQueries({ queryKey: ['finance', 'transactions'] })
         qc.invalidateQueries({ queryKey: QUERY_KEYS.history.data() })
-        qc.invalidateQueries({ queryKey: QUERY_KEYS.reports.summary })
+        qc.invalidateQueries({ queryKey: ['reports', 'summary'] })
         qc.invalidateQueries({ queryKey: QUERY_KEYS.dashboard.today })
 
         addToast({
@@ -84,10 +84,10 @@ export const expensesQueryClient = {
       },
       onSettled: () => {
         qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.expenses })
-        qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.summary })
-        qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.transactions })
+        qc.invalidateQueries({ queryKey: ['finance', 'summary'] })
+        qc.invalidateQueries({ queryKey: ['finance', 'transactions'] })
         qc.invalidateQueries({ queryKey: QUERY_KEYS.history.data() })
-        qc.invalidateQueries({ queryKey: QUERY_KEYS.reports.summary })
+        qc.invalidateQueries({ queryKey: ['reports', 'summary'] })
         qc.invalidateQueries({ queryKey: QUERY_KEYS.dashboard.today })
       },
     })

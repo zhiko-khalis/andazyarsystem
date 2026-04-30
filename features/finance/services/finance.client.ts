@@ -16,16 +16,16 @@ import type {
 } from '../types/finance.types'
 
 export const financeQueryClient = {
-  useSummary: (): UseQueryResult<FinanceSummary> =>
+  useSummary: (from?: string, to?: string): UseQueryResult<FinanceSummary> =>
     useQuery({
-      queryKey: QUERY_KEYS.finance.summary,
-      queryFn: financeApi.getSummary,
+      queryKey: QUERY_KEYS.finance.summary(from, to),
+      queryFn: () => financeApi.getSummary(from, to),
     }),
 
-  useTransactions: (): UseQueryResult<Transaction[]> =>
+  useTransactions: (from?: string, to?: string): UseQueryResult<Transaction[]> =>
     useQuery({
-      queryKey: QUERY_KEYS.finance.transactions,
-      queryFn: financeApi.getTransactions,
+      queryKey: QUERY_KEYS.finance.transactions(from, to),
+      queryFn: () => financeApi.getTransactions(from, to),
     }),
 
   useSales: (): UseQueryResult<Sale[]> =>
@@ -45,8 +45,8 @@ export const financeQueryClient = {
     return useMutation({
       mutationFn: financeApi.createExpense,
       onSuccess: () => {
-        qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.transactions })
-        qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.summary })
+        qc.invalidateQueries({ queryKey: ['finance', 'transactions'] })
+        qc.invalidateQueries({ queryKey: ['finance', 'summary'] })
         qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.expenses })
         qc.invalidateQueries({ queryKey: QUERY_KEYS.history.data() })
       },

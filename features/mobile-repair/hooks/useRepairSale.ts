@@ -47,9 +47,9 @@ export function useRepairSale() {
         title: 'Repair Recorded!',
         description: `${formatIQD(data.total)} saved · ${items.length} repair${items.length !== 1 ? 's' : ''}`,
       })
-      qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.summary })
-      qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.transactions })
-      qc.invalidateQueries({ queryKey: QUERY_KEYS.reports.summary })
+      qc.invalidateQueries({ queryKey: ['finance', 'summary'] })
+      qc.invalidateQueries({ queryKey: ['finance', 'transactions'] })
+      qc.invalidateQueries({ queryKey: ['reports', 'summary'] })
       qc.invalidateQueries({ queryKey: ['repair-report'] })
       qc.invalidateQueries({ queryKey: QUERY_KEYS.history.data() })
       qc.invalidateQueries({ queryKey: QUERY_KEYS.dashboard.today })

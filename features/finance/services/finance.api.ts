@@ -92,13 +92,13 @@ function parseExpense(dto: ExpenseDto): Expense {
 // ── API ───────────────────────────────────────────────────────────────────────
 
 export const financeApi = {
-  getSummary: async (): Promise<FinanceSummary> => {
-    const res = await apiClient.get<FinanceSummary>(API_ENDPOINTS.finance.summary)
+  getSummary: async (from?: string, to?: string): Promise<FinanceSummary> => {
+    const res = await apiClient.get<FinanceSummary>(API_ENDPOINTS.finance.summary(from, to))
     return res.data
   },
 
-  getTransactions: async (): Promise<Transaction[]> => {
-    const res = await apiClient.get<TransactionDto[]>(API_ENDPOINTS.transactions.list)
+  getTransactions: async (from?: string, to?: string): Promise<Transaction[]> => {
+    const res = await apiClient.get<TransactionDto[]>(API_ENDPOINTS.transactions.list(from, to))
     return res.data.map(parseTransaction)
   },
 

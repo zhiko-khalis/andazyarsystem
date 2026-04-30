@@ -16,12 +16,8 @@ export interface TopProduct {
 }
 
 export interface ReportSummary {
-  revenueToday:  number
-  revenueWeek:   number
-  revenueMonth:  number
-  salesToday:    number
-  salesWeek:     number
-  salesMonth:    number
+  revenue:       number
+  sales:         number
   totalProducts: number
   lowStockCount: number
 }
@@ -33,6 +29,21 @@ function startOfDay(d: Date) {
 }
 function daysAgo(n: number) {
   const d = new Date(); d.setDate(d.getDate() - n); return startOfDay(d)
+}
+
+function getDateRangeFilter(from?: string, to?: string): { gte?: Date; lte?: Date } | undefined {
+  if (!from || !to) {
+    return undefined
+  }
+
+  const start = new Date(`${from}T00:00:00.000Z`)
+  const end = new Date(`${to}T23:59:59.999Z`)
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return undefined
+  }
+
+  return start <= end ? { gte: start, lte: end } : { gte: end, lte: start }
 }
 
 // ── Explicit types for Prisma query results ───────────────────────────────────
@@ -58,36 +69,33 @@ interface ProductSummary {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const reportsDb = {
-  getSummary: async (): Promise<ReportSummary> => {
-    const now   = new Date()
-    const today = startOfDay(now)
-    const week  = daysAgo(7)
-    const month = daysAgo(30)
+  getSummary: async (from?: string, to?: string): Promise<ReportSummary> => {
+    const dateFilter = getDateRangeFilter(from, to)
 
-    const [todaySales, weekSales, monthSales, productCount, lowStock] = await Promise.all([
-      prisma.sale.aggregate({ where: { saleType: 'POS', createdAt: { gte: today } }, _sum: { total: true }, _count: true }) as Promise<SaleAggregate>,
-      prisma.sale.aggregate({ where: { saleType: 'POS', createdAt: { gte: week  } }, _sum: { total: true }, _count: true }) as Promise<SaleAggregate>,
-      prisma.sale.aggregate({ where: { saleType: 'POS', createdAt: { gte: month } }, _sum: { total: true }, _count: true }) as Promise<SaleAggregate>,
+    const [rangeSales, productCount, lowStock] = await Promise.all([
+      prisma.sale.aggregate({
+        where: { saleType: 'POS', ...(dateFilter ? { createdAt: dateFilter } : {}) },
+        _sum: { total: true },
+        _count: true,
+      }) as Promise<SaleAggregate>,
       prisma.product.count({ where: { isActive: true } }),
       prisma.product.count({ where: { isActive: true, stock: { lte: 1 } } }),
     ])
 
     return {
-      revenueToday:  round2(todaySales._sum.total  ?? 0),
-      revenueWeek:   round2(weekSales._sum.total   ?? 0),
-      revenueMonth:  round2(monthSales._sum.total  ?? 0),
-      salesToday:    todaySales._count,
-      salesWeek:     weekSales._count,
-      salesMonth:    monthSales._count,
+      revenue:       round2(rangeSales._sum.total ?? 0),
+      sales:         rangeSales._count,
       totalProducts: productCount,
       lowStockCount: lowStock,
     }
   },
 
-  getSalesTrend: async (days = 14): Promise<DailyRevenue[]> => {
-    const since = daysAgo(days - 1)
+  getSalesTrend: async (from?: string, to?: string): Promise<DailyRevenue[]> => {
+    const dateFilter = getDateRangeFilter(from, to)
+    const startDate = dateFilter?.gte ?? daysAgo(13)
+    const endDate = dateFilter?.lte ?? new Date()
     const sales = await prisma.sale.findMany({
-      where:   { saleType: 'POS', createdAt: { gte: since } },
+      where:   { saleType: 'POS', createdAt: { gte: startDate, lte: endDate } },
       select:  { total: true, createdAt: true },
       orderBy: { createdAt: 'asc' },
     })
@@ -95,10 +103,16 @@ export const reportsDb = {
     const map = new Map<string, { revenue: number; sales: number }>()
 
     // Pre-fill all days with 0
-    for (let i = 0; i < days; i++) {
-      const d   = daysAgo(days - 1 - i)
+    const cursor = new Date(startDate)
+    cursor.setHours(0, 0, 0, 0)
+    const maxDate = new Date(endDate)
+    maxDate.setHours(0, 0, 0, 0)
+
+    while (cursor <= maxDate) {
+      const d = new Date(cursor)
       const key = d.toISOString().slice(0, 10)
       map.set(key, { revenue: 0, sales: 0 })
+      cursor.setDate(cursor.getDate() + 1)
     }
 
     for (const s of sales) {
@@ -116,9 +130,11 @@ export const reportsDb = {
     }))
   },
 
-  getTopProducts: async (limit = 8): Promise<TopProduct[]> => {
+  getTopProducts: async (limit = 8, from?: string, to?: string): Promise<TopProduct[]> => {
+    const dateFilter = getDateRangeFilter(from, to)
     const rawItems = await prisma.saleItem.groupBy({
       by:      ['productId'],
+      where:   dateFilter ? { sale: { createdAt: dateFilter, saleType: 'POS' } } : { sale: { saleType: 'POS' } },
       _sum:    { quantity: true, price: true },
       orderBy: { _sum: { quantity: 'desc' } },
       take:    limit,

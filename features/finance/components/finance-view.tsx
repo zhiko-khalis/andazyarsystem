@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowLeft, Plus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { useMonthlyDateRange } from '@/hooks/use-monthly-date-range'
 import { FinanceSummaryCards } from './finance-summary'
 import { TransactionTable } from './transaction-table'
 import { ExpenseForm } from './expense-form'
@@ -11,8 +12,9 @@ import { financeQueryClient } from '../services/finance.client'
 
 export function FinanceView() {
   const [isExpenseOpen, setIsExpenseOpen] = useState(false)
-  const { data: summary, isLoading: summaryLoading } = financeQueryClient.useSummary()
-  const { data: transactions = [], isLoading: txnLoading } = financeQueryClient.useTransactions()
+  const { range, setFrom, setTo } = useMonthlyDateRange()
+  const { data: summary, isLoading: summaryLoading } = financeQueryClient.useSummary(range.from, range.to)
+  const { data: transactions = [], isLoading: txnLoading } = financeQueryClient.useTransactions(range.from, range.to)
 
   return (
     <div className="min-h-screen bg-[#0e1117] p-8">
@@ -37,6 +39,23 @@ export function FinanceView() {
 
         {/* Summary cards */}
         <FinanceSummaryCards summary={summary} isLoading={summaryLoading} />
+
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-[#1c2128] p-4">
+          <span className="text-sm font-medium text-white/60">Date range</span>
+          <input
+            type="date"
+            value={range.from}
+            onChange={(event) => setFrom(event.target.value)}
+            className="rounded-md border border-white/15 bg-[#0e1117] px-3 py-2 text-sm text-white"
+          />
+          <ArrowRight className="h-4 w-4 text-white/50" />
+          <input
+            type="date"
+            value={range.to}
+            onChange={(event) => setTo(event.target.value)}
+            className="rounded-md border border-white/15 bg-[#0e1117] px-3 py-2 text-sm text-white"
+          />
+        </div>
 
         {/* Quick links */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

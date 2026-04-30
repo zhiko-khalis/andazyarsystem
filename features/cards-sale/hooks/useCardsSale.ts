@@ -52,9 +52,9 @@ export function useCardsSale() {
         title: 'Sale Complete!',
         description: `${formatIQD(data.total)} recorded · ${items.length} card${items.length !== 1 ? 's' : ''}`,
       })
-      qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.summary })
-      qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.transactions })
-      qc.invalidateQueries({ queryKey: QUERY_KEYS.reports.summary })
+      qc.invalidateQueries({ queryKey: ['finance', 'summary'] })
+      qc.invalidateQueries({ queryKey: ['finance', 'transactions'] })
+      qc.invalidateQueries({ queryKey: ['reports', 'summary'] })
       qc.invalidateQueries({ queryKey: ['card-report'] })
       qc.invalidateQueries({ queryKey: QUERY_KEYS.history.data() })
       qc.invalidateQueries({ queryKey: QUERY_KEYS.dashboard.today })

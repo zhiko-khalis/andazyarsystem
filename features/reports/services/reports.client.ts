@@ -4,23 +4,23 @@ import { QUERY_KEYS } from '@/constants/query-keys'
 import type { ReportSummary, DailyRevenue, TopProduct, InventoryReportSummary } from '../types/reports.types'
 
 export const reportsQueryClient = {
-  useSummary: (): UseQueryResult<ReportSummary> =>
+  useSummary: (from?: string, to?: string): UseQueryResult<ReportSummary> =>
     useQuery({
-      queryKey:        QUERY_KEYS.reports.summary,
-      queryFn:         reportsApi.getSummary,
+      queryKey:        QUERY_KEYS.reports.summary(from, to),
+      queryFn:         () => reportsApi.getSummary(from, to),
       refetchInterval: 5 * 60 * 1000,
     }),
 
-  useSalesTrend: (days = 14): UseQueryResult<DailyRevenue[]> =>
+  useSalesTrend: (from?: string, to?: string): UseQueryResult<DailyRevenue[]> =>
     useQuery({
-      queryKey: QUERY_KEYS.reports.salesTrend(days),
-      queryFn:  () => reportsApi.getSalesTrend(days),
+      queryKey: QUERY_KEYS.reports.salesTrend(from, to),
+      queryFn:  () => reportsApi.getSalesTrend(from, to),
     }),
 
-  useTopProducts: (): UseQueryResult<TopProduct[]> =>
+  useTopProducts: (from?: string, to?: string): UseQueryResult<TopProduct[]> =>
     useQuery({
-      queryKey: QUERY_KEYS.reports.topProducts,
-      queryFn:  reportsApi.getTopProducts,
+      queryKey: QUERY_KEYS.reports.topProducts(from, to),
+      queryFn:  () => reportsApi.getTopProducts(from, to),
     }),
 
   useInventoryReport: (): UseQueryResult<InventoryReportSummary> =>

@@ -18,7 +18,8 @@ export const API_ENDPOINTS = {
     update: (id: string) => `/api/customers/${id}`,
   },
   transactions: {
-    list: '/api/transactions',
+    list: (from?: string, to?: string) =>
+      `/api/transactions${from && to ? `?from=${from}&to=${to}` : ''}`,
   },
   expenses: {
     list:   '/api/expenses',
@@ -26,7 +27,8 @@ export const API_ENDPOINTS = {
     delete: (id: string) => `/api/expenses/${id}`,
   },
   finance: {
-    summary: '/api/finance/summary',
+    summary: (from?: string, to?: string) =>
+      `/api/finance/summary${from && to ? `?from=${from}&to=${to}` : ''}`,
   },
   users: {
     list:   '/api/users',
@@ -53,9 +55,12 @@ export const API_ENDPOINTS = {
     today: '/api/dashboard',
   },
   reports: {
-    summary:          '/api/reports/summary',
-    salesTrend:       (days?: number) => `/api/reports/sales-trend${days ? `?days=${days}` : ''}`,
-    topProducts:      '/api/reports/top-products',
+    summary:          (from?: string, to?: string) =>
+      `/api/reports/summary${from && to ? `?from=${from}&to=${to}` : ''}`,
+    salesTrend:       (from?: string, to?: string) =>
+      `/api/reports/sales-trend${from && to ? `?from=${from}&to=${to}` : ''}`,
+    topProducts:      (from?: string, to?: string) =>
+      `/api/reports/top-products${from && to ? `?from=${from}&to=${to}` : ''}`,
     inventoryReport:  '/api/reports/inventory',
   },
 } as const

@@ -6,8 +6,8 @@ export const QUERY_KEYS = {
     products: ['pos', 'products'] as const,
   },
   finance: {
-    summary: ['finance', 'summary'] as const,
-    transactions: ['finance', 'transactions'] as const,
+    summary: (from?: string, to?: string) => ['finance', 'summary', from, to] as const,
+    transactions: (from?: string, to?: string) => ['finance', 'transactions', from, to] as const,
     sales: ['finance', 'sales'] as const,
     expenses: ['finance', 'expenses'] as const,
   },
@@ -39,9 +39,9 @@ export const QUERY_KEYS = {
     today: ['dashboard', 'today'] as const,
   },
   reports: {
-    summary:         ['reports', 'summary'] as const,
-    salesTrend:      (days: number) => ['reports', 'sales-trend', days] as const,
-    topProducts:     ['reports', 'top-products'] as const,
+    summary:         (from?: string, to?: string) => ['reports', 'summary', from, to] as const,
+    salesTrend:      (from?: string, to?: string) => ['reports', 'sales-trend', from, to] as const,
+    topProducts:     (from?: string, to?: string) => ['reports', 'top-products', from, to] as const,
     inventoryReport: ['reports', 'inventory'] as const,
   },
 } as const

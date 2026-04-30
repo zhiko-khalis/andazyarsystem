@@ -1,10 +1,6 @@
 export interface ReportSummary {
-  revenueToday:  number
-  revenueWeek:   number
-  revenueMonth:  number
-  salesToday:    number
-  salesWeek:     number
-  salesMonth:    number
+  revenue:       number
+  sales:         number
   totalProducts: number
   lowStockCount: number
 }

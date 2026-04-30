@@ -55,24 +55,24 @@ export function ReportSummaryCards({ summary, isLoading }: ReportSummaryCardsPro
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <StatCard
-        label="Revenue Today"
-        value={formatIQD(summary.revenueToday)}
-        sub={`${summary.salesToday} sale${summary.salesToday !== 1 ? 's' : ''}`}
+        label="Revenue (Selected Range)"
+        value={formatIQD(summary.revenue)}
+        sub={`${summary.sales} sale${summary.sales !== 1 ? 's' : ''}`}
         icon={<TrendingUp className="h-5 w-5 text-white" />}
         colorClass="bg-emerald-600"
       />
       <StatCard
-        label="Revenue This Week"
-        value={formatIQD(summary.revenueWeek)}
-        sub={`${summary.salesWeek} sales`}
-        icon={<TrendingUp className="h-5 w-5 text-white" />}
+        label="Sales (Selected Range)"
+        value={String(summary.sales)}
+        sub="Completed POS sales"
+        icon={<ShoppingBag className="h-5 w-5 text-white" />}
         colorClass="bg-blue-600"
       />
       <StatCard
-        label="Revenue This Month"
-        value={formatIQD(summary.revenueMonth)}
-        sub={`${summary.salesMonth} sales`}
-        icon={<ShoppingBag className="h-5 w-5 text-white" />}
+        label="Total Products"
+        value={String(summary.totalProducts)}
+        sub="Active products"
+        icon={<Package className="h-5 w-5 text-white" />}
         colorClass="bg-violet-600"
       />
       <StatCard
