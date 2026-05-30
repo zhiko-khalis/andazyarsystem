@@ -32,6 +32,7 @@ function StatCard({ label, value, sub, icon, colorClass }: StatCardProps) {
 interface ReportSummaryCardsProps {
   summary:   ReportSummary
   isLoading: boolean
+  monthLabel?: string
 }
 
 function SkeletonCard() {
@@ -43,7 +44,8 @@ function SkeletonCard() {
   )
 }
 
-export function ReportSummaryCards({ summary, isLoading }: ReportSummaryCardsProps) {
+export function ReportSummaryCards({ summary, isLoading, monthLabel }: ReportSummaryCardsProps) {
+  const periodLabel = monthLabel ?? 'selected month'
   if (isLoading) {
     return (
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -55,16 +57,16 @@ export function ReportSummaryCards({ summary, isLoading }: ReportSummaryCardsPro
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <StatCard
-        label="Revenue (Selected Range)"
+        label="Monthly Revenue"
         value={formatIQD(summary.revenue)}
-        sub={`${summary.sales} sale${summary.sales !== 1 ? 's' : ''}`}
+        sub={`${summary.sales} sale${summary.sales !== 1 ? 's' : ''} · ${periodLabel}`}
         icon={<TrendingUp className="h-5 w-5 text-white" />}
         colorClass="bg-emerald-600"
       />
       <StatCard
-        label="Sales (Selected Range)"
+        label="Monthly Sales"
         value={String(summary.sales)}
-        sub="Completed POS sales"
+        sub={`Completed POS sales · ${periodLabel}`}
         icon={<ShoppingBag className="h-5 w-5 text-white" />}
         colorClass="bg-blue-600"
       />

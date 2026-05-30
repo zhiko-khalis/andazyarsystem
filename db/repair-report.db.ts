@@ -1,4 +1,5 @@
 import { prisma } from './prisma'
+import { getCurrentMonthRange, getOptionalPrismaDateFilter } from '@/lib/date-filters'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -11,10 +12,8 @@ export interface RepairSaleRow {
 }
 
 export interface RepairReportSummary {
-  totalRevenue:  number
-  totalSales:    number
-  revenueToday:  number
-  salesToday:    number
+  monthlyRevenue: number
+  monthlySales:   number
 }
 
 interface SaleRow {
@@ -25,20 +24,23 @@ interface SaleRow {
   transaction:   { description: string | null } | null
 }
 
-function startOfDay(d: Date) {
-  const r = new Date(d)
-  r.setHours(0, 0, 0, 0)
-  return r
+function resolveMonthFilter(from?: string, to?: string): { gte: Date; lte: Date } {
+  const filter = getOptionalPrismaDateFilter(from, to)
+  if (filter) {
+    return filter
+  }
+
+  const currentMonth = getCurrentMonthRange()
+  return getOptionalPrismaDateFilter(currentMonth.from, currentMonth.to) as { gte: Date; lte: Date }
 }
 
 export const repairReportDb = {
-  findAll: async (opts?: { from?: Date; to?: Date }): Promise<RepairSaleRow[]> => {
+  findAll: async (from?: string, to?: string): Promise<RepairSaleRow[]> => {
+    const dateFilter = resolveMonthFilter(from, to)
     const rows = await prisma.sale.findMany({
       where: {
         saleType: 'REPAIR',
-        ...(opts?.from || opts?.to
-          ? { createdAt: { ...(opts.from ? { gte: opts.from } : {}), ...(opts.to ? { lte: opts.to } : {}) } }
-          : {}),
+        createdAt: dateFilter,
       },
       select: {
         id:            true,
@@ -59,20 +61,19 @@ export const repairReportDb = {
     }))
   },
 
-  getSummary: async (): Promise<RepairReportSummary> => {
-    const today = startOfDay(new Date())
+  getSummary: async (from?: string, to?: string): Promise<RepairReportSummary> => {
+    const dateFilter = resolveMonthFilter(from, to)
     interface Agg { _sum: { total: number | null }; _count: number }
 
-    const [all, todayAgg] = await Promise.all([
-      prisma.sale.aggregate({ where: { saleType: 'REPAIR' }, _sum: { total: true }, _count: true }) as Promise<Agg>,
-      prisma.sale.aggregate({ where: { saleType: 'REPAIR', createdAt: { gte: today } }, _sum: { total: true }, _count: true }) as Promise<Agg>,
-    ])
+    const monthAgg = await prisma.sale.aggregate({
+      where: { saleType: 'REPAIR', createdAt: dateFilter },
+      _sum: { total: true },
+      _count: true,
+    }) as Agg
 
     return {
-      totalRevenue: round2(all._sum.total      ?? 0),
-      totalSales:   all._count,
-      revenueToday: round2(todayAgg._sum.total  ?? 0),
-      salesToday:   todayAgg._count,
+      monthlyRevenue: round2(monthAgg._sum.total ?? 0),
+      monthlySales:   monthAgg._count,
     }
   },
 }

@@ -7,10 +7,8 @@ export interface RepairSaleRow {
 }
 
 export interface RepairReportSummary {
-  totalRevenue:  number
-  totalSales:    number
-  revenueToday:  number
-  salesToday:    number
+  monthlyRevenue: number
+  monthlySales:   number
 }
 
 export interface RepairReportData {

@@ -1,52 +1,85 @@
 'use client'
 
-import { ArrowRight } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { PageShell } from '@/components/shared/page-shell'
-import { useMonthlyDateRange } from '@/hooks/use-monthly-date-range'
+import { MonthReportSelector } from '@/components/shared/month-report-selector'
+import { useReportMonth } from '@/hooks/use-report-month'
+import { formatIQD } from '@/lib/currency'
 import { ReportSummaryCards } from './report-summary-cards'
-import { SalesTrendChart } from './sales-trend-chart'
-import { TopProductsChart } from './top-products-chart'
+import { ProductReportFilters } from './product-report-filters'
+import { ProductReportTable } from './product-report-table'
 import { reportsQueryClient } from '../services/reports.client'
 
 export function ReportsView() {
-  const { range, setFrom, setTo } = useMonthlyDateRange()
-  const { data: summary,          isLoading: loadingSummary } = reportsQueryClient.useSummary(range.from, range.to)
-  const { data: trend = [],       isLoading: loadingTrend   } = reportsQueryClient.useSalesTrend(range.from, range.to)
-  const { data: topProducts = [], isLoading: loadingTop     } = reportsQueryClient.useTopProducts(range.from, range.to)
+  const { selection, setSelection, monthRange, monthOptions } = useReportMonth()
+  const [search, setSearch] = useState('')
+
+  const { data: summaryData, isLoading: loadingSummary } = reportsQueryClient.useSummary(
+    monthRange.from,
+    monthRange.to,
+  )
+  const { data: productData, isLoading: loadingSales } = reportsQueryClient.useProductSales(
+    monthRange.from,
+    monthRange.to,
+  )
+
+  const filteredRows = useMemo(() => {
+    const rows = productData?.rows ?? []
+    if (!search.trim()) {
+      return rows
+    }
+
+    const query = search.toLowerCase()
+    return rows.filter((row) =>
+      row.description.toLowerCase().includes(query) ||
+      row.id.toLowerCase().includes(query),
+    )
+  }, [productData?.rows, search])
+
+  function handleClear() {
+    setSearch('')
+  }
+
+  const monthlySales = productData?.summary.monthlySales ?? summaryData?.sales ?? 0
+  const monthlyRevenue = productData?.summary.monthlyRevenue ?? summaryData?.revenue ?? 0
+
+  const subtitle = loadingSales
+    ? '…'
+    : `${monthlySales} sale${monthlySales !== 1 ? 's' : ''} · ${formatIQD(monthlyRevenue)} · ${monthRange.label}`
 
   return (
-    <PageShell title="Reports & Analytics" subtitle="Live performance overview">
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
-        <span className="text-sm font-medium text-muted-foreground">Date range</span>
-        <input
-          type="date"
-          value={range.from}
-          onChange={(event) => setFrom(event.target.value)}
-          className="rounded-md border bg-background px-3 py-2 text-sm"
+    <PageShell
+      title="Product Report"
+      subtitle={subtitle}
+      backHref="/"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+        <MonthReportSelector
+          value={selection}
+          options={monthOptions}
+          onChange={setSelection}
         />
-        <ArrowRight className="h-4 w-4 text-muted-foreground" />
-        <input
-          type="date"
-          value={range.to}
-          onChange={(event) => setTo(event.target.value)}
-          className="rounded-md border bg-background px-3 py-2 text-sm"
-        />
+        <p className="text-sm font-semibold text-muted-foreground">{monthRange.label}</p>
       </div>
 
-      {/* Sales KPI cards */}
       <ReportSummaryCards
-        summary={summary ?? {
-          revenue: 0, sales: 0,
-          totalProducts: 0, lowStockCount: 0,
+        summary={summaryData ?? {
+          revenue: 0,
+          sales: 0,
+          totalProducts: 0,
+          lowStockCount: 0,
         }}
         isLoading={loadingSummary}
+        monthLabel={monthRange.label}
       />
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <SalesTrendChart  data={trend}       isLoading={loadingTrend} />
-        <TopProductsChart data={topProducts} isLoading={loadingTop}  />
-      </div>
+      <ProductReportFilters
+        search={search}
+        onSearch={setSearch}
+        onClear={handleClear}
+      />
+
+      <ProductReportTable rows={filteredRows} isLoading={loadingSales} />
     </PageShell>
   )
 }

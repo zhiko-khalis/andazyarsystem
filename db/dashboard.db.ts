@@ -37,7 +37,7 @@ export interface DashboardData {
   summary:         DashboardSummary
   recentActivity:  ActivityItem[]
   hourlyRevenue:   HourlySlot[]
-  date:            string   // ISO date string for the queried day
+  date:            string
 }
 
 // ── Internal row types (avoids `any` with withAccelerate()) ───────────────────
@@ -67,38 +67,45 @@ function resolveType(row: TransactionRow): ActivityItem['type'] {
   return 'SALE'
 }
 
+function getTodayBounds(): { start: Date; end: Date } {
+  const now = new Date()
+  const start = new Date(now)
+  start.setHours(0, 0, 0, 0)
+  const end = new Date(now)
+  end.setHours(23, 59, 59, 999)
+  return { start, end }
+}
+
 // ── Main query ────────────────────────────────────────────────────────────────
 
 export const dashboardDb = {
   getToday: async (): Promise<DashboardData> => {
-    const now   = new Date()
-    const start = new Date(now)
-    start.setHours(0, 0, 0, 0)
-    const end = new Date(now)
-    end.setHours(23, 59, 59, 999)
+    const { start, end } = getTodayBounds()
+
+    const transactionSelect = {
+      id:          true,
+      type:        true,
+      amount:      true,
+      description: true,
+      createdAt:   true,
+      sale: {
+        select: {
+          saleType: true,
+          items:    {
+            select: {
+              quantity: true,
+              product:  { select: { name: true } },
+            },
+          },
+        },
+      },
+      expense: { select: { title: true } },
+    } as const
 
     const [raw, lowStockCount] = await Promise.all([
       prisma.transaction.findMany({
         where:  { createdAt: { gte: start, lte: end } },
-        select: {
-          id:          true,
-          type:        true,
-          amount:      true,
-          description: true,
-          createdAt:   true,
-          sale: {
-            select: {
-              saleType: true,
-              items:    {
-                select: {
-                  quantity: true,
-                  product:  { select: { name: true } },
-                },
-              },
-            },
-          },
-          expense:     { select: { title: true } },
-        },
+        select: transactionSelect,
         orderBy: { createdAt: 'desc' },
       }),
       prisma.product.count({ where: { isActive: true, stock: { lte: 1 } } }),
@@ -106,7 +113,6 @@ export const dashboardDb = {
 
     const rows = raw as TransactionRow[]
 
-    // ── Summary ───────────────────────────────────────────────────────────────
     let posRevenue    = 0
     let cardRevenue   = 0
     let repairRevenue = 0
@@ -137,7 +143,6 @@ export const dashboardDb = {
       lowStockCount,
     }
 
-    // ── Today’s full activity timeline (all ledger rows for this day) ─────────
     const recentActivity: ActivityItem[] = rows.map((row) => {
       const resolved = resolveActivityTitle({
         transactionType: row.type,
@@ -155,7 +160,6 @@ export const dashboardDb = {
       }
     })
 
-    // ── Hourly breakdown (24 slots, indexed 0–23) ─────────────────────────────
     const slots: Record<number, HourlySlot> = {}
     for (let h = 0; h < 24; h++) {
       const label = h.toString().padStart(2, '0')

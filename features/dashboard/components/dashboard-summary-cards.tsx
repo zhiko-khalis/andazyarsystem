@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { TrendingUp, TrendingDown, Scale, ShoppingBag, CreditCard, Wrench, ShoppingCart, AlertTriangle } from 'lucide-react'
+import { TrendingUp, TrendingDown, Scale, CreditCard, Wrench, ShoppingCart, AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatIQD } from '@/lib/currency'
 import type { DashboardSummary } from '../types/dashboard.types'
@@ -60,7 +60,7 @@ export function DashboardSummaryCards({ summary, isLoading }: DashboardSummaryCa
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Tile
-          label="Total Revenue"
+          label="Today's Revenue"
           value={formatIQD(s?.totalRevenue ?? 0)}
           sub={`${s?.salesCount ?? 0} sale${s?.salesCount !== 1 ? 's' : ''} today`}
           icon={<TrendingUp  className="h-5 w-5 text-white" />}
@@ -68,7 +68,7 @@ export function DashboardSummaryCards({ summary, isLoading }: DashboardSummaryCa
           isLarge
         />
         <Tile
-          label="Total Expenses"
+          label="Today's Expenses"
           value={formatIQD(s?.totalExpenses ?? 0)}
           sub={`${s?.expenseCount ?? 0} expense${s?.expenseCount !== 1 ? 's' : ''} today`}
           icon={<TrendingDown className="h-5 w-5 text-white" />}
@@ -76,9 +76,9 @@ export function DashboardSummaryCards({ summary, isLoading }: DashboardSummaryCa
           isLarge
         />
         <Tile
-          label="Net Profit"
+          label="Today's Net Profit"
           value={`${net < 0 ? '−' : ''}${formatIQD(Math.abs(net))}`}
-          sub="Revenue − Expenses"
+          sub="Today's Revenue − Today's Expenses"
           icon={<Scale className="h-5 w-5 text-white" />}
           color={net >= 0 ? 'border-blue-700 bg-blue-700/40' : 'border-orange-700 bg-orange-700/40'}
           isLarge
@@ -102,21 +102,21 @@ export function DashboardSummaryCards({ summary, isLoading }: DashboardSummaryCa
         <Tile
           label="POS Revenue"
           value={formatIQD(s?.posRevenue ?? 0)}
-          sub="product sales"
+          sub="product sales today"
           icon={<ShoppingCart className="h-5 w-5 text-white" />}
           color="border-blue-600/50 bg-blue-600/20"
         />
         <Tile
           label="Card Revenue"
           value={formatIQD(s?.cardRevenue ?? 0)}
-          sub="card sales"
+          sub="card sales today"
           icon={<CreditCard   className="h-5 w-5 text-white" />}
           color="border-yellow-600/50 bg-yellow-600/20"
         />
         <Tile
           label="Repair Revenue"
           value={formatIQD(s?.repairRevenue ?? 0)}
-          sub="repair services"
+          sub="repair services today"
           icon={<Wrench       className="h-5 w-5 text-white" />}
           color="border-violet-600/50 bg-violet-600/20"
         />

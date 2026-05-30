@@ -61,6 +61,8 @@ export const API_ENDPOINTS = {
       `/api/reports/sales-trend${from && to ? `?from=${from}&to=${to}` : ''}`,
     topProducts:      (from?: string, to?: string) =>
       `/api/reports/top-products${from && to ? `?from=${from}&to=${to}` : ''}`,
+    productSales:     (from?: string, to?: string) =>
+      `/api/reports/product-sales${from && to ? `?from=${from}&to=${to}` : ''}`,
     inventoryReport:  '/api/reports/inventory',
   },
 } as const

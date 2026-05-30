@@ -1,6 +1,6 @@
 'use client'
 
-import { DollarSign, CreditCard, TrendingUp, CalendarDays } from 'lucide-react'
+import { DollarSign, CreditCard } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatIQD } from '@/lib/currency'
 import type { CardReportSummary } from '../types/card-report.types'
@@ -33,48 +33,35 @@ function SkeletonTile() {
 }
 
 interface CardReportSummaryProps {
-  summary?:  CardReportSummary
-  isLoading: boolean
+  summary?:   CardReportSummary
+  isLoading:  boolean
+  monthLabel: string
 }
 
-export function CardReportSummarySection({ summary, isLoading }: CardReportSummaryProps) {
+export function CardReportSummarySection({ summary, isLoading, monthLabel }: CardReportSummaryProps) {
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => <SkeletonTile key={i} />)}
+      <div className="grid grid-cols-2 gap-4">
+        {Array.from({ length: 2 }).map((_, i) => <SkeletonTile key={i} />)}
       </div>
     )
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4">
       <SummaryTile
-        label="Total Revenue"
-        value={formatIQD(summary?.totalRevenue ?? 0)}
-        sub="all time"
+        label="Monthly Revenue"
+        value={formatIQD(summary?.monthlyRevenue ?? 0)}
+        sub={monthLabel}
         icon={<DollarSign className="h-5 w-5 text-white" />}
         color="border-yellow-700 bg-yellow-700/50"
       />
       <SummaryTile
-        label="Total Transactions"
-        value={String(summary?.totalSales ?? 0)}
-        sub="all time"
+        label="Monthly Transactions"
+        value={String(summary?.monthlySales ?? 0)}
+        sub={monthLabel}
         icon={<CreditCard className="h-5 w-5 text-white" />}
         color="border-yellow-600 bg-yellow-600/40"
-      />
-      <SummaryTile
-        label="Revenue Today"
-        value={formatIQD(summary?.revenueToday ?? 0)}
-        sub="today"
-        icon={<TrendingUp className="h-5 w-5 text-white" />}
-        color="border-amber-700 bg-amber-700/50"
-      />
-      <SummaryTile
-        label="Sales Today"
-        value={String(summary?.salesToday ?? 0)}
-        sub="today"
-        icon={<CalendarDays className="h-5 w-5 text-white" />}
-        color="border-amber-600 bg-amber-600/40"
       />
     </div>
   )

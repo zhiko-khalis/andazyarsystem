@@ -6,15 +6,12 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: Request): Promise<Response> {
   try {
     const { searchParams } = new URL(request.url)
-    const fromParam = searchParams.get('from')
-    const toParam   = searchParams.get('to')
-
-    const from = fromParam ? new Date(fromParam) : undefined
-    const to   = toParam   ? new Date(toParam)   : undefined
+    const from = searchParams.get('from') ?? undefined
+    const to   = searchParams.get('to')   ?? undefined
 
     const [rows, summary] = await Promise.all([
-      repairReportDb.findAll({ from, to }),
-      repairReportDb.getSummary(),
+      repairReportDb.findAll(from, to),
+      repairReportDb.getSummary(from, to),
     ])
 
     return ok({ rows, summary })

@@ -117,7 +117,7 @@ export function RevenueBreakdownChart({ summary, isLoading }: PieChartProps) {
 
   return (
     <div className="rounded-xl border border-white/5 bg-[#1c2128] p-5">
-      <h3 className="mb-4 text-sm font-semibold text-white/70">Revenue Breakdown</h3>
+      <h3 className="mb-4 text-sm font-semibold text-white/70">Today&apos;s Revenue Breakdown</h3>
       {pieData.length === 0 ? (
         <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
           No revenue data yet today

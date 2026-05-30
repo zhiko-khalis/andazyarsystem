@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { QUERY_KEYS } from '@/constants/query-keys'
 import { dashboardQueryClient }    from '../services/dashboard.client'
 import { DashboardSummaryCards }   from './dashboard-summary-cards'
 import { HourlyRevenueChart, RevenueBreakdownChart } from './dashboard-charts'
@@ -13,8 +15,10 @@ import type { Activity } from '../types/dashboard.types'
 const ACTIVITY_PREVIEW_LIMIT = 15
 
 export function DashboardOverview() {
+  const queryClient = useQueryClient()
   const { data, isLoading } = dashboardQueryClient.useToday()
   const [activityListExpanded, setActivityListExpanded] = useState(false)
+  const [trackedDay, setTrackedDay] = useState(() => new Date().toDateString())
 
   const today = new Date().toLocaleDateString('en-US', {
     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
@@ -38,6 +42,18 @@ export function DashboardOverview() {
   useEffect(() => {
     setActivityListExpanded(false)
   }, [data?.date])
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      const currentDay = new Date().toDateString()
+      if (currentDay !== trackedDay) {
+        setTrackedDay(currentDay)
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.dashboard.today })
+      }
+    }, 60_000)
+
+    return () => window.clearInterval(interval)
+  }, [queryClient, trackedDay])
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#0e1117]">

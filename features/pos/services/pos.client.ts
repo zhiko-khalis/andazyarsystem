@@ -33,6 +33,7 @@ export const posQueryClient = {
         qc.invalidateQueries({ queryKey: QUERY_KEYS.finance.sales })
         qc.invalidateQueries({ queryKey: QUERY_KEYS.history.data() })
         qc.invalidateQueries({ queryKey: QUERY_KEYS.dashboard.today })
+        qc.invalidateQueries({ queryKey: ['reports', 'product-sales'] })
       },
     })
   },

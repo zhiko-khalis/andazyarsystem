@@ -7,10 +7,8 @@ export interface CardSaleRow {
 }
 
 export interface CardReportSummary {
-  totalRevenue:  number
-  totalSales:    number
-  revenueToday:  number
-  salesToday:    number
+  monthlyRevenue: number
+  monthlySales:   number
 }
 
 export interface CardReportData {

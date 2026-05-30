@@ -5,19 +5,12 @@ import { Input } from '@/components/ui/input'
 
 interface RepairReportFiltersProps {
   search:   string
-  fromDate: string
-  toDate:   string
-  onSearch: (v: string) => void
-  onFrom:   (v: string) => void
-  onTo:     (v: string) => void
+  onSearch: (value: string) => void
   onClear:  () => void
 }
 
-export function RepairReportFilters({
-  search, fromDate, toDate,
-  onSearch, onFrom, onTo, onClear,
-}: RepairReportFiltersProps) {
-  const hasFilters = search || fromDate || toDate
+export function RepairReportFilters({ search, onSearch, onClear }: RepairReportFiltersProps) {
+  const hasFilters = Boolean(search)
 
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -26,18 +19,11 @@ export function RepairReportFilters({
         <Input
           placeholder="Search repair name…"
           value={search}
-          onChange={(e) => onSearch(e.target.value)}
+          onChange={(event) => onSearch(event.target.value)}
           className="w-56 pl-9"
         />
       </div>
-      <div className="flex items-center gap-2">
-        <label className="text-xs text-muted-foreground">From</label>
-        <Input type="date" value={fromDate} onChange={(e) => onFrom(e.target.value)} className="w-40" />
-      </div>
-      <div className="flex items-center gap-2">
-        <label className="text-xs text-muted-foreground">To</label>
-        <Input type="date" value={toDate} onChange={(e) => onTo(e.target.value)} className="w-40" />
-      </div>
+
       {hasFilters && (
         <button
           type="button"

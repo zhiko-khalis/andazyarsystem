@@ -1,4 +1,5 @@
 import { prisma } from './prisma'
+import { getOptionalPrismaDateFilter } from '@/lib/date-filters'
 import type { Transaction, Expense } from '@prisma/client'
 
 export type { Transaction, Expense }
@@ -23,24 +24,9 @@ export interface FinanceSummaryResult {
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
-function getDateRangeFilter(from?: string, to?: string): { gte?: Date; lte?: Date } | undefined {
-  if (!from || !to) {
-    return undefined
-  }
-
-  const start = new Date(`${from}T00:00:00.000Z`)
-  const end = new Date(`${to}T23:59:59.999Z`)
-
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return undefined
-  }
-
-  return start <= end ? { gte: start, lte: end } : { gte: end, lte: start }
-}
-
 export const financeDb = {
   getTransactions: (from?: string, to?: string): Promise<Transaction[]> => {
-    const dateFilter = getDateRangeFilter(from, to)
+    const dateFilter = getOptionalPrismaDateFilter(from, to)
     return prisma.transaction.findMany({
       where: dateFilter ? { createdAt: dateFilter } : undefined,
       orderBy: { createdAt: 'desc' },
@@ -54,7 +40,7 @@ export const financeDb = {
     prisma.expense.findMany({ orderBy: { createdAt: 'desc' } }),
 
   getSummary: async (from?: string, to?: string): Promise<FinanceSummaryResult> => {
-    const dateFilter = getDateRangeFilter(from, to)
+    const dateFilter = getOptionalPrismaDateFilter(from, to)
     const [saleAgg, expenseAgg, saleCount, txnCount] = await Promise.all([
       prisma.sale.aggregate({
         where: dateFilter ? { createdAt: dateFilter } : undefined,

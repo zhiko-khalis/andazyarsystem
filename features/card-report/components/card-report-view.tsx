@@ -2,6 +2,8 @@
 
 import { useState, useMemo } from 'react'
 import { PageShell } from '@/components/shared/page-shell'
+import { MonthReportSelector } from '@/components/shared/month-report-selector'
+import { useReportMonth } from '@/hooks/use-report-month'
 import { formatIQD } from '@/lib/currency'
 import { cardReportQueryClient } from '../services/card-report.client'
 import { CardReportSummarySection } from './card-report-summary'
@@ -9,13 +11,12 @@ import { CardReportFilters } from './card-report-filters'
 import { CardReportTable } from './card-report-table'
 
 export function CardReportView() {
-  const [search,   setSearch]   = useState('')
-  const [fromDate, setFromDate] = useState('')
-  const [toDate,   setToDate]   = useState('')
+  const { selection, setSelection, monthRange, monthOptions } = useReportMonth()
+  const [search, setSearch] = useState('')
 
   const { data, isLoading } = cardReportQueryClient.useCardReport(
-    fromDate || undefined,
-    toDate   || undefined,
+    monthRange.from,
+    monthRange.to,
   )
 
   const filteredRows = useMemo(() => {
@@ -30,13 +31,11 @@ export function CardReportView() {
 
   function handleClear() {
     setSearch('')
-    setFromDate('')
-    setToDate('')
   }
 
   const subtitle = isLoading
     ? '…'
-    : `${data?.summary.totalSales ?? 0} transactions · ${formatIQD(data?.summary.totalRevenue ?? 0)} total`
+    : `${data?.summary.monthlySales ?? 0} transactions · ${formatIQD(data?.summary.monthlyRevenue ?? 0)} · ${monthRange.label}`
 
   return (
     <PageShell
@@ -44,21 +43,27 @@ export function CardReportView() {
       subtitle={subtitle}
       backHref="/"
     >
-      {/* Summary tiles */}
-      <CardReportSummarySection summary={data?.summary} isLoading={isLoading} />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+        <MonthReportSelector
+          value={selection}
+          options={monthOptions}
+          onChange={setSelection}
+        />
+        <p className="text-sm font-semibold text-muted-foreground">{monthRange.label}</p>
+      </div>
 
-      {/* Filters */}
+      <CardReportSummarySection
+        summary={data?.summary}
+        isLoading={isLoading}
+        monthLabel={monthRange.label}
+      />
+
       <CardReportFilters
         search={search}
-        fromDate={fromDate}
-        toDate={toDate}
         onSearch={setSearch}
-        onFrom={setFromDate}
-        onTo={setToDate}
         onClear={handleClear}
       />
 
-      {/* Table */}
       <CardReportTable rows={filteredRows} isLoading={isLoading} />
     </PageShell>
   )

@@ -42,6 +42,7 @@ export const QUERY_KEYS = {
     summary:         (from?: string, to?: string) => ['reports', 'summary', from, to] as const,
     salesTrend:      (from?: string, to?: string) => ['reports', 'sales-trend', from, to] as const,
     topProducts:     (from?: string, to?: string) => ['reports', 'top-products', from, to] as const,
+    productSales:    (from?: string, to?: string) => ['reports', 'product-sales', from, to] as const,
     inventoryReport: ['reports', 'inventory'] as const,
   },
 } as const
