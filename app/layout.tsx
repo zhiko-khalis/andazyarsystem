@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
-
+// agdhg
 
 export const metadata: Metadata = {
   title: 'Andazyar Center System',
